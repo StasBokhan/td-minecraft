@@ -152,6 +152,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
             case "mine" -> s.g.mine;
             case "bow" -> s.g.bow;
             case "shots" -> s.g.shootAt;
+            case "clear" -> p.getEyeLocation().getBlock().isPassable() && p.getLocation().getBlock().isPassable() ? 1 : 0; // не застрял ли в башне
             default -> throw new IllegalArgumentException(a[1]);
         };
         double min = Double.parseDouble(a[2]), max = a.length > 3 ? Double.parseDouble(a[3]) : min;

@@ -1,12 +1,14 @@
 package td.view;
 
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import io.papermc.paper.entity.TeleportFlag;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.kyori.adventure.key.Key;
 import org.bukkit.Color;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -69,6 +71,20 @@ public final class Towers {
             undress();
             model = TowerModel.of(w.kind, w.lv, w.path, TEAM[team]);
             rise = 0;
+            lift();
+        }
+
+        /** Кто висит низко над клеткой, поднимается на крышу: иначе башня вырастет прямо вокруг него. */
+        void lift() {
+            int top = HEIGHT - 1;
+            while (top > 0 && !model.solid(top)) top--;
+            double y = center.getY() + top + 1.2, r = size / 2.0 + 0.3;
+            for (Player p : a.world.getPlayers()) {
+                Location l = p.getLocation();
+                if (p.getGameMode() == GameMode.SPECTATOR || Math.abs(l.getX() - center.getX()) > r || Math.abs(l.getZ() - center.getZ()) > r || l.getY() < center.getY() - 1.5 || l.getY() > y) continue;
+                l.setY(y);
+                p.teleport(l, TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY, TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Y, TeleportFlag.Relative.VELOCITY_Z);
+            }
         }
 
         void tick() {

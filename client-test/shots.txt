@@ -27,8 +27,9 @@ use
 ms 700
 shot build
 pick 9
-ms 500
+ms 900
 cmd td expect towers 1
+cmd td expect clear 1
 use
 ms 700
 pick 12
@@ -40,8 +41,10 @@ ms 500
 sneak on
 use
 sneak off
-ms 500
+ms 900
 cmd td expect towers 2
+cmd td expect clear 1
+shot above
 
 # --- начать бой раньше ---
 slot 9

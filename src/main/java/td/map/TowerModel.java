@@ -25,6 +25,12 @@ public final class TowerModel {
         stamp = new Stamp(size, color);
     }
 
+    /** Есть ли в слое хоть один блок. */
+    public boolean solid(int y) {
+        for (int z = 0; z < 5; z++) for (int x = 0; x < 5; x++) if (!stamp.v.get(x, y, z).equals("air")) return true;
+        return false;
+    }
+
     public static TowerModel of(Tower k, int lv, int path, String color) {
         TowerModel m = new TowerModel(k.size, color);
         switch (k) {
