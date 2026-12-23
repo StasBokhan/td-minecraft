@@ -75,7 +75,7 @@ public final class Hud {
         l.add(Text.line(Text.EXP, "✦ " + Text.num(g.exp), Text.DIM, "  опыт"));
         l.add(Text.line(Text.GRAY, "⛏ Шахта ", Text.WHITE, Text.roman(g.mine + 1)));
         l.add(Component.empty());
-        l.add(game.phase == Game.Phase.END ? Text.of("⚔ Сейчас вернёмся на мост", Text.GRAY) : !game.fighting() ? Text.of("⚔ Волны после подготовки", Text.GRAY) : wait > 0 ? Text.line(Text.GRAY, "⚔ Волна через ", Text.WHITE, (int) Math.ceil(wait / 20.0) + " с") : Text.of("⚔ Волна готова", Text.GOOD));
+        l.add(game.phase == Game.Phase.END ? Text.of("⚔ Сейчас вернёмся в лобби", Text.GRAY) : !game.fighting() ? Text.of("⚔ Волны после подготовки", Text.GRAY) : wait > 0 ? Text.line(Text.GRAY, "⚔ Волна через ", Text.WHITE, (int) Math.ceil(wait / 20.0) + " с") : Text.of("⚔ Волна готова", Text.GOOD));
         l.add(Text.line(Text.GRAY, "☠ На твоей дороге ", Text.WHITE, String.valueOf(game.teams[g.team].mobs.size())));
         l.add(Text.line(Text.GRAY, "☠ На дороге врага ", Text.WHITE, String.valueOf(game.teams[1 - g.team].mobs.size())));
         for (int i = 0; i < l.size(); i++) {

@@ -58,7 +58,7 @@ class MapTest {
             for (int j = 0; j < i; j++) {
                 Track.Spot b = map.track.spots.get(j);
                 int dx = Math.max(a.x() - b.x() - b.size(), b.x() - a.x() - a.size()), dy = Math.max(a.y() - b.y() - b.size(), b.y() - a.y() - a.size());
-                assertTrue(Math.max(dx, dy) >= 2, "Клетки " + i + " и " + j + " стоят вплотную");
+                assertTrue(Math.max(dx, dy) >= 3, "Клетки " + i + " и " + j + " стоят вплотную");
             }
             assertTrue(map.track.nearest(a.cx(), a.cy())[1] - a.size() / 2.0 > map.track.road / 2.0 + 0.5, "Клетка " + i + " залезла на дорогу");
         }

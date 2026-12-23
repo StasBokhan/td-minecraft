@@ -103,18 +103,17 @@ cmd td expect clouds 1
 cmd td build ARCHER 0 4 1
 cmd td build MAGE 1 4
 cmd td build ARTILLERY 2 4 1
-cmd td build ARTILLERY 3 4 2
-cmd td build TURRET 4 3 1
-cmd td build POISON 5 3 2
-cmd td build ICE 6 3
-cmd td build QUAKE 7 3
-cmd td build ZEUS 8 4 1
-cmd td build LEECH 10 2
-cmd td build ARTILLERY 12 4 2
-cmd td build SORCERER 13 4 2
-cmd td build MAGE 14 4
+cmd td build TURRET 3 3 1
+cmd td build ARTILLERY 4 4 2
+cmd td build ICE 5 3
+cmd td build QUAKE 6 3
+cmd td build LEECH 8 2
+cmd td build POISON 10 3 2
+cmd td build ZEUS 11 4 1
+cmd td build SORCERER 12 4 2
+cmd td build MAGE 13 4
+cmd td build NECRO 14 3 1
 cmd td build ZEUS 15 4 2
-cmd td build NECRO 17 3 1
 ms 2500
 chunks 60000
 slot 1

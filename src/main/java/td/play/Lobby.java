@@ -22,7 +22,7 @@ import td.ui.StartMenu;
 import td.view.Arena;
 import td.view.Text;
 
-/** Всё, что вокруг матча: ожидание на мосту, настройки, начало и возвращение назад. */
+/** Всё, что вокруг матча: ожидание между замками, настройки, начало и возвращение назад. */
 public final class Lobby {
     private final Plugin plugin;
     public final Arena arena;
@@ -67,7 +67,7 @@ public final class Lobby {
         Match.title(p, Text.bold("Замок на замок", Text.GOLD), Text.of("ПКМ компасом: начать матч", Text.WHITE), 5000);
     }
 
-    /** Отправляет игрока ждать на мост. */
+    /** Отправляет игрока ждать на площадь между замками. */
     void rest(Player p) {
         p.closeInventory();
         p.getInventory().clear();

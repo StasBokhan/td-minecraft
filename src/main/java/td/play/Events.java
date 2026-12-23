@@ -15,6 +15,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
@@ -206,6 +207,12 @@ public final class Events implements Listener {
     @EventHandler
     public void damage(EntityDamageEvent e) {
         e.setCancelled(true);
+    }
+
+    /** Солнце и лава мобов не поджигают: на настройку «не гореть днём» зомби в 26.3 не смотрят. */
+    @EventHandler
+    public void combust(EntityCombustEvent e) {
+        if (e.getEntity().getWorld() == lobby.arena.world) e.setCancelled(true);
     }
 
     @EventHandler

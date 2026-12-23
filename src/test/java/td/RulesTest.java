@@ -87,14 +87,14 @@ class RulesTest {
         assertEquals(Game.Deny.BUSY, g.build(me, spot(0), Tower.ARCHER));
         assertEquals(Game.Deny.COINS, g.build(me, spot(1), Tower.ZEUS));
         me.coins = 1e5;
-        assertNull(g.build(me, spot(9), Tower.QUAKE));
+        assertNull(g.build(me, spot(8), Tower.QUAKE));
         assertEquals(Game.Deny.NEAR, g.build(me, spot(10), Tower.QUAKE));
         g.ready();
         assertEquals(Game.Deny.LOCKED, g.send(me, List.of(Mob.GIANT)));
         assertNull(g.send(me, List.of(Mob.ZOMBIE)));
         assertEquals(Game.Deny.COOLDOWN, g.send(me, List.of(Mob.ZOMBIE)));
         double before = me.coins;
-        assertNull(g.sell(me, g.teams[0].at(spot(9)).id));
+        assertNull(g.sell(me, g.teams[0].at(spot(8)).id));
         assertEquals(before + 100, me.coins);
     }
 }

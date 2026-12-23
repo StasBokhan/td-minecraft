@@ -17,13 +17,13 @@ import java.util.Map;
  * что закрывает самую слабую сторону за монету. Атака: фарм опыта и раши, как советуют гайды.
  */
 public final class Bot {
-    /** Пауза между решениями, запас обороны, доля монет на фарм, промахи, пауза между рашами, с какой части дороги замечает прорыв. */
-    public record Level(String title, String text, double pause, double safe, double farm, double err, double rushGap, double watch) {}
+    /** Пауза между решениями, запас обороны, доля монет на фарм, промахи, пауза между рашами, с какой части дороги замечает прорыв, отдых между волнами. */
+    public record Level(String title, String text, double pause, double safe, double farm, double err, double rushGap, double watch, double rest) {}
 
     public static final Level[] LEVELS = {
-        new Level("Лёгкий", "Думает медленно, оборону недооценивает", 5, 0.55, 0.45, 0.6, 320, 0.55),
-        new Level("Средний", "Растит шахту, готовит раши, следит за твоей армией", 2.5, 1, 0.6, 0.3, 210, 0.45),
-        new Level("Сложный", "Ищет дыру в твоей обороне и бьёт туда", 1, 1.45, 0.75, 0, 110, 0.35),
+        new Level("Лёгкий", "Думает медленно и реже шлёт войска", 5, 0.55, 0.45, 0.6, 320, 0.55, 28),
+        new Level("Средний", "Растит шахту, готовит раши, следит за твоей армией", 2.5, 1, 0.6, 0.3, 210, 0.45, 5),
+        new Level("Сложный", "Ищет дыру в твоей обороне и бьёт туда", 1, 1.45, 0.75, 0, 110, 0.35, 0),
     };
 
     private static final String[] SKELETON_PLAN = {"SPIDER1", "gm1", "gm2", "SKELETON1", "p:SPEED", "SKELETON4", "gm3", "p:INFERNO", "gm4", "BLAZE2", "WITCH2", "BLAZE4", "gm5", "p:HEAL", "WITCH4", "SLIME3", "p:METEOR", "SLIME5", "BLAZE5", "SKELETON5", "GIANT2", "CREEPER1", "GIANT4", "CREEPER5", "GIANT5"};
@@ -445,6 +445,7 @@ public final class Bot {
             planRush(S, p, D);
             if (rush != null) return;
         }
+        if (S.t < p.sendAt + Rules.ticks(D.rest * (0.6 + 0.8 * S.rnd()))) return;
         // фарм: волна из самых выгодных, лишние деньги меняем на тех, за кого дают больше опыта
         double keep = save > 0 ? Math.min(save, p.coins * (need > 0.4 ? 1 : 0.6)) : 0;
         double bud = (p.coins - keep) * (need > 0.4 ? D.farm * 0.8 : 0.95);

@@ -9,6 +9,7 @@ import java.util.function.Predicate;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
@@ -47,7 +48,10 @@ public class ShotRunner implements FabricClientGameTest {
 			throw new IllegalStateException("Нет сценария снимков", e);
 		}
 
-		c.runOnClient(mc -> mc.options.renderDistance().set(Integer.getInteger("td.distance", 10)));
+		c.runOnClient(mc -> {
+			mc.options.renderDistance().set(Integer.getInteger("td.distance", 10));
+			mc.options.cloudStatus().set(CloudStatus.FANCY); // проверка их выключает, а у людей они есть
+		});
 		join(c);
 
 		for (String raw : script) {

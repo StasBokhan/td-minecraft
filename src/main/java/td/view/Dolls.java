@@ -93,7 +93,7 @@ public final class Dolls {
             boolean f = u.burn > game.t, c = u.slow > game.t;
             if (f != fire) {
                 fire = f;
-                body.setVisualFire(f ? TriState.TRUE : TriState.NOT_SET);
+                body.setVisualFire(TriState.byBoolean(f));
             }
             if (c != cold) {
                 cold = c;
@@ -209,7 +209,7 @@ public final class Dolls {
     }
 
     private void fall(LivingEntity e) {
-        e.setVisualFire(TriState.NOT_SET);
+        e.setVisualFire(TriState.FALSE);
         e.playEffect(EntityEffect.ENTITY_DEATH);
         falling.put(e, clock + 19);
     }
@@ -331,8 +331,7 @@ public final class Dolls {
                 e.setCanPickupItems(false);
                 e.lockFreezeTicks(true);
                 e.setCustomNameVisible(true);
-                if (e instanceof Zombie z) z.setShouldBurnInDay(false);
-                if (e instanceof AbstractSkeleton s) s.setShouldBurnInDay(false);
+                e.setVisualFire(TriState.FALSE); // огонь видно только у тех, кого подожгла башня
                 if (e instanceof Ageable g) g.setAdult();
                 if (e.getEquipment() != null) e.getEquipment().clear();
             });
