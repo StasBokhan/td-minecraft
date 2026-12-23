@@ -1,0 +1,319 @@
+package td.play;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
+import org.bukkit.Color;
+import org.bukkit.FireworkEffect;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.Firework;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.FireworkMeta;
+import org.bukkit.inventory.meta.PotionMeta;
+import td.core.Ev;
+import td.core.Game;
+import td.core.Potion;
+import td.core.Tower;
+import td.ui.BuildMenu;
+import td.ui.Items;
+import td.ui.Menu;
+import td.ui.TowerMenu;
+import td.view.Arena;
+import td.view.Hud;
+import td.view.Show;
+import td.view.Text;
+
+/** Один матч от подготовки до салюта: правила, показ и люди, которые в нём играют. */
+public final class Match {
+    /** Докуда достаёт молоток строителя, блоков. */
+    private static final double REACH = 48;
+
+    public final Game game;
+    public final Arena arena;
+    public final Show show;
+    private final Map<UUID, Session> people = new LinkedHashMap<>();
+    private final Map<UUID, Hud> huds = new HashMap<>();
+    private final Map<UUID, int[]> looks = new HashMap<>();
+    private Game.Phase phase = Game.Phase.PREP;
+    /** Сколько тиков матч уже закончен. */
+    private int over = -1;
+
+    Match(Arena arena, Game.Options o) {
+        this.arena = arena;
+        game = new Game(o);
+        show = new Show(arena, game);
+    }
+
+    Session seat(Player p, Game.Gamer g) {
+        Session s = new Session(p, this, g);
+        people.put(p.getUniqueId(), s);
+        p.closeInventory();
+        p.setGameMode(GameMode.ADVENTURE);
+        p.setAllowFlight(true);
+        p.setFlySpeed(0.09f);
+        p.setHealth(20);
+        p.setFoodLevel(20);
+        if (p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE) != null) p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).setBaseValue(6);
+        p.teleport(arena.lookout(g.team));
+        p.setFlying(true);
+        huds.put(p.getUniqueId(), new Hud(p, game, g));
+        hotbar(s);
+        title(p, Text.bold(g.team == 0 ? "Ты за синих" : "Ты за красных", Text.TEAM[g.team]), Text.of("Построй башни у дороги: молотком по клеткам", Text.WHITE), 4000);
+        return s;
+    }
+
+    public Session of(Player p) {
+        return people.get(p.getUniqueId());
+    }
+
+    public boolean finished() {
+        return over > 20 * 12;
+    }
+
+    void leave(Player p) {
+        Session s = people.remove(p.getUniqueId());
+        looks.remove(p.getUniqueId());
+        Hud h = huds.remove(p.getUniqueId());
+        if (h != null) h.close();
+        if (s != null && people.isEmpty()) game.finish(1 - s.g.team);
+    }
+
+    public boolean empty() {
+        return people.isEmpty();
+    }
+
+    // ---------- панель предметов ----------
+
+    public void hotbar(Session s) {
+        ItemStack[] bar = new ItemStack[9];
+        bar[0] = Items.of(Material.MACE, Text.of("Молоток строителя", Text.GOLD), Text.of("ПКМ по клетке: построить или улучшить", Text.GRAY), Text.of("Shift + ПКМ: повторить последнее", Text.GRAY));
+        bar[1] = Items.of(Material.CHEST, Text.of("Войска", Text.GOLD), Text.of("ПКМ: собрать волну и отправить врагу", Text.GRAY), Text.of("ЛКМ: послать ту же волну ещё раз", Text.GRAY));
+        bar[2] = Items.of(Material.STONE_BRICKS, Text.of("Лавка замка", Text.GOLD), Text.of("Шахта, лук и зелья", Text.GRAY));
+        bar[3] = Items.of(Material.BOW, Text.line(Text.GOLD, "Лук ", Text.WHITE, Text.roman(s.g.bow + 1)), Text.of("Стреляй по мобам на своей дороге", Text.GRAY));
+        if (s.potion != null) bar[4] = bottle(s.potion);
+        bar[7] = new ItemStack(Material.ARROW);
+        bar[8] = Items.of(Material.CLOCK, Text.of("Матч", Text.GOLD), Text.of("Начать бой раньше или сдаться", Text.GRAY));
+        for (int i = 0; i < 9; i++) {
+            ItemStack have = s.p.getInventory().getItem(i);
+            if (bar[i] == null ? have != null : !bar[i].equals(have)) s.p.getInventory().setItem(i, bar[i]);
+        }
+    }
+
+    private static final Map<Potion, Color> TINT = Map.of(Potion.FREEZE, Color.fromRGB(0x9CD8FF), Potion.INFERNO, Color.fromRGB(0xFF7A1A), Potion.STORM, Color.fromRGB(0xE8E060), Potion.METEOR, Color.fromRGB(0xB03A2E), Potion.HEAL, Color.fromRGB(0xF82423), Potion.SPEED, Color.fromRGB(0x33EBFF));
+
+    private static ItemStack bottle(Potion k) {
+        ItemStack i = Items.of(Material.SPLASH_POTION, Text.line(Text.GOLD, "Зелье: " + k.title + "  ", Text.WHITE, Text.num(k.cost) + " монет"), Text.of("ПКМ: кинуть на " + (k.defence ? "свою дорогу" : "дорогу врага"), Text.GRAY));
+        i.editMeta(PotionMeta.class, m -> m.setColor(TINT.get(k)));
+        return i;
+    }
+
+    // ---------- действия ----------
+
+    /** Правая кнопка с молотком или пустой рукой. */
+    void hammer(Session s, boolean again) {
+        int[] at = arena.target(s.p, REACH);
+        if (at == null) {
+            s.hint(Text.of("Наведи на клетку у дороги", Text.GRAY));
+            return;
+        }
+        if (at[0] != s.g.team) {
+            s.hint(Text.of("Это сторона врага", Text.BAD));
+            return;
+        }
+        if (game.phase == Game.Phase.END) return;
+        Game.Built w = game.teams[s.g.team].at(at[1]);
+        if (!again) {
+            (w == null ? new BuildMenu(s, at[1]) : new TowerMenu(s, w)).open();
+            return;
+        }
+        if (w == null) {
+            Tower k = s.lastTower;
+            if (k == null) s.hint(Text.of("Сначала построй башню через меню", Text.GRAY));
+            else s.say(game.build(s.g, at[1], k));
+            return;
+        }
+        List<Game.Next> n = Game.nexts(w);
+        if (n.size() == 2 && s.lastPath == 0) new TowerMenu(s, w).open();
+        else s.say(game.upgrade(s.g, w.id, n.size() == 2 ? s.lastPath : 0));
+    }
+
+    void again(Session s) {
+        if (s.wave.isEmpty()) s.hint(Text.of("Волна пустая: открой сундук правой кнопкой", Text.GRAY));
+        else if (s.say(game.send(s.g, s.wave))) s.p.playSound(s.p, Sound.EVENT_RAID_HORN, 1f, 1.2f);
+    }
+
+    void cast(Session s) {
+        if (s.potion == null) return;
+        double[] at = arena.roadTarget(s.p, REACH);
+        if (at == null) {
+            s.hint(Text.of("Целься в дорогу", Text.GRAY));
+            return;
+        }
+        int want = s.potion.defence ? s.g.team : 1 - s.g.team;
+        if ((int) at[0] != want) {
+            s.hint(Text.of(s.potion.defence ? "Это зелье кидают на свою дорогу" : "Это зелье кидают на дорогу врага", Text.BAD));
+            return;
+        }
+        if (!s.say(game.drink(s.g, s.potion, at[1]))) return;
+        Location from = s.p.getEyeLocation().subtract(0, 0.2, 0);
+        show.fx.spark(from, arena.road(want, at[1], 0, 0.2), Material.SPLASH_POTION, 0.7, Particle.CRIT);
+        s.p.swingMainHand();
+    }
+
+    /** Стрела игрока попала в куклу моба. */
+    void hit(Session s, Game.Unit u) {
+        if (u.team != s.g.team) {
+            s.hint(Text.of("Стрелять можно только на своей дороге", Text.BAD));
+            return;
+        }
+        Game.Deny no = game.shoot(s.g, u.id);
+        if (no == null) s.p.playSound(s.p, Sound.ENTITY_ARROW_HIT_PLAYER, 0.5f, 1.2f);
+        else s.say(no);
+    }
+
+    // ---------- тик ----------
+
+    void tick() {
+        if (over < 0) game.tick();
+        for (Ev e : game.events) tell(e);
+        show.tick();
+        if (over >= 0) over++;
+        if (game.phase != phase) {
+            phase = game.phase;
+            phase();
+        }
+        for (Session s : new ArrayList<>(people.values())) {
+            if (game.t % 5 == 0 && over < 0) huds.get(s.p.getUniqueId()).tick();
+            if (game.t % 10 == 0 && s.p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu m) {
+                if (m.stale()) s.p.closeInventory();
+                else m.refresh();
+            }
+            if (game.t % 3 == 0 && over < 0) look(s);
+        }
+        if (over > 0 && over < 160 && over % 12 == 0 && game.winner < 2) firework(game.winner);
+    }
+
+    private void tell(Ev e) {
+        switch (e.type) {
+            case WAVE -> {
+                for (Session s : people.values()) if (s.g.team == e.team) {
+                    s.hint(Text.line(Text.BAD, "Враг отправил волну: ", Text.WHITE, Text.plural(e.count, "моб", "моба", "мобов")));
+                    s.p.playSound(s.p, Sound.BLOCK_BELL_USE, 0.6f, 0.8f);
+                }
+            }
+            case DIE -> {
+                if (e.player < 0 || e.coins <= 0 || game.players.get(e.player).bot) return;
+                show.fx.popup(show.dolls.at(e.unit, 1.15), Text.bold("+" + Text.num(e.coins), Text.GOLD));
+            }
+            case LOST -> {
+                if (e.player < 0) return;
+                for (Session s : people.values()) if (s.g.team == e.team) s.hint(Text.of("Башня потеряна: " + e.tower.kind.title, Text.BAD));
+            }
+            default -> { }
+        }
+    }
+
+    /** Подсветка клетки под прицелом и подсказка, что с ней можно сделать. */
+    private void look(Session s) {
+        if (s.p.getInventory().getHeldItemSlot() != 0) return;
+        int[] at = arena.target(s.p, REACH);
+        if (at == null || at[0] != s.g.team) {
+            looks.remove(s.p.getUniqueId());
+            return;
+        }
+        int[] was = looks.put(s.p.getUniqueId(), at);
+        Game.Built w = game.teams[s.g.team].at(at[1]);
+        Location c = arena.spot(at[0], at[1]);
+        double h = game.spot(at[1]).size() / 2.0;
+        Particle.DustOptions d = new Particle.DustOptions(w == null ? Color.fromRGB(0xFFE27A) : Color.fromRGB(0x7CC8FF), 0.8f);
+        if (game.t % 6 == 0) for (double q = -h; q <= h; q += 0.5) for (int i = 0; i < 4; i++) {
+            double x = i == 0 ? q : i == 1 ? h : i == 2 ? -q : -h, z = i == 0 ? -h : i == 1 ? q : i == 2 ? h : -q;
+            s.p.spawnParticle(Particle.DUST, c.getX() + x, c.getY() + 0.1, c.getZ() + z, 1, 0, 0, 0, 0, d, true);
+        }
+        if (w != null && game.t % 12 == 0) {
+            double r = w.now().range;
+            int n = (int) (r * 5);
+            for (int i = 0; i < n; i++) s.p.spawnParticle(Particle.DUST, c.getX() + Math.cos(Math.PI * 2 * i / n) * r, c.getY() + 0.25, c.getZ() + Math.sin(Math.PI * 2 * i / n) * r, 1, 0, 0, 0, 0, d, true);
+        }
+        if (was != null && was[1] == at[1] && game.t % 30 != 0) return;
+        if (w == null) s.hint(Text.line(Text.WHITE, "Клетка " + game.spot(at[1]).size() + "×" + game.spot(at[1]).size() + " свободна", Text.GRAY, s.lastTower == null ? "   ПКМ: построить" : "   ПКМ: построить   Shift+ПКМ: " + s.lastTower.title));
+        else {
+            List<Game.Next> n = Game.nexts(w);
+            s.hint(Text.line(Text.WHITE, w.kind.title + " " + Text.roman(w.lv), Text.GRAY, n.isEmpty() ? "   максимум" : "   ПКМ: улучшить за " + Text.num(n.get(0).lv().cost)));
+        }
+    }
+
+    private void phase() {
+        switch (phase) {
+            case PLAY -> all(Text.bold("Бой!", Text.GOLD), Text.of("Собери волну в сундуке и отправь её врагу", Text.WHITE), Sound.EVENT_RAID_HORN);
+            case ARMA -> {
+                arena.world.setTime(13200);
+                all(Text.bold("Армагеддон", Text.BAD), Text.of(game.arma.text, Text.WHITE), Sound.ENTITY_ENDER_DRAGON_GROWL);
+            }
+            case END -> end();
+            default -> { }
+        }
+    }
+
+    private void end() {
+        over = 0;
+        for (Session s : people.values()) {
+            s.p.closeInventory();
+            boolean draw = game.winner == 2, won = game.winner == s.g.team;
+            title(s.p, draw ? Text.bold("Ничья", Text.WHITE) : won ? Text.bold("Победа!", Text.GOLD) : Text.bold("Замок пал", Text.BAD),
+                Text.line(Text.GRAY, "Убито ", Text.WHITE, String.valueOf(s.g.kills), Text.GRAY, ", отправлено ", Text.WHITE, String.valueOf(s.g.sent), Text.GRAY, ", урон замку ", Text.WHITE, Text.num(s.g.castle)), 9000);
+            s.p.playSound(s.p, won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_WITHER_DEATH, 0.7f, won ? 1f : 1.3f);
+        }
+        if (game.winner < 2) {
+            Location gate = arena.road(1 - game.winner, arena.track.length + 2, 0, 3);
+            show.fx.boom(gate, 4);
+        }
+    }
+
+    private void firework(int team) {
+        Location l = new Location(arena.world, td.map.Valley.worldX(team, 41 + Math.random() * 11), td.map.Valley.GROUND + 22, 23 + Math.random() * 12);
+        arena.world.spawn(l, Firework.class, f -> {
+            f.setPersistent(false);
+            FireworkMeta m = f.getFireworkMeta();
+            m.setPower(1);
+            m.addEffect(FireworkEffect.builder().with(Math.random() < 0.5 ? FireworkEffect.Type.BALL_LARGE : FireworkEffect.Type.STAR).withColor(team == 0 ? Color.fromRGB(0x4F7BFF) : Color.fromRGB(0xFF4A4A), Color.fromRGB(0xFFD23D)).withFade(Color.WHITE).trail(true).build());
+            f.setFireworkMeta(m);
+        });
+    }
+
+    void all(Component big, Component small, Sound sound) {
+        for (Session s : people.values()) {
+            title(s.p, big, small, 3000);
+            s.p.playSound(s.p, sound, 0.8f, 1f);
+        }
+    }
+
+    static void title(Player p, Component big, Component small, long ms) {
+        p.showTitle(Title.title(big, small, Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(ms), Duration.ofMillis(700))));
+    }
+
+    /** Убирает всё, что матч поставил на карту. */
+    void close() {
+        for (Session s : new ArrayList<>(people.values())) {
+            if (s.p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) s.p.closeInventory();
+            Hud h = huds.get(s.p.getUniqueId());
+            if (h != null) h.close();
+        }
+        people.clear();
+        huds.clear();
+        show.clear();
+        arena.world.setTime(5200);
+    }
+}

@@ -1,40 +1,55 @@
 package td;
 
+import java.util.logging.Level;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
-import org.bukkit.Location;
-import org.bukkit.World;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import td.core.Tower;
+import td.map.TowerModel;
 import td.map.Valley;
+import td.play.Commands;
+import td.play.Events;
+import td.play.Lobby;
+import td.view.Arena;
 import td.view.ArenaWorld;
 
-public final class TdPlugin extends JavaPlugin implements Listener {
-    private World world;
+/** Точка входа: строит карту и включает игру. */
+public final class TdPlugin extends JavaPlugin {
+    private Lobby lobby;
 
     @Override
     public void onEnable() {
         try {
             long t = System.nanoTime();
-            world = ArenaWorld.create(Valley.build());
-            getLogger().info("Карта построена за " + (System.nanoTime() - t) / 1_000_000 + " мс");
+            Valley map = Valley.build();
+            lobby = new Lobby(this, new Arena(ArenaWorld.create(map), map));
+            int models = check();
+            getLogger().info("Карта построена за " + (System.nanoTime() - t) / 1_000_000 + " мс, башен проверено: " + models);
         } catch (Exception e) {
-            getLogger().log(java.util.logging.Level.SEVERE, "Карта не построилась", e);
+            getLogger().log(Level.SEVERE, "Игра не запустилась", e);
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new Events(this, lobby), this);
+        Commands c = new Commands(lobby);
+        getCommand("td").setExecutor(c);
+        getCommand("td").setTabCompleter(c);
+        Bukkit.getScheduler().runTaskTimer(this, lobby::tick, 1, 1);
     }
 
-    @EventHandler
-    public void onJoin(PlayerJoinEvent e) {
-        if (Boolean.getBoolean("td.test")) e.getPlayer().setOp(true);
-        e.getPlayer().setGameMode(GameMode.CREATIVE);
-        Bukkit.getScheduler().runTask(this, () -> {
-            e.getPlayer().teleport(new Location(world, Valley.AXIS, Valley.GROUND + 2, 29, 180, 0));
-            e.getPlayer().setFlying(true);
-        });
+    @Override
+    public void onDisable() {
+        if (lobby != null) lobby.stop();
+    }
+
+    /** Проверяет, что все блоки башен есть в этой версии Minecraft. Иначе лучше узнать об этом сразу, а не посреди матча. */
+    private int check() {
+        int n = 0;
+        for (Tower k : Tower.values()) for (int path = k.path == null ? 0 : 1; path <= (k.path == null ? 0 : 2); path++) for (int lv = 1; lv <= k.maxLevel(); lv++) {
+            TowerModel m = TowerModel.of(k, lv, lv > k.base.length ? path : 0, "red");
+            for (String b : m.stamp.v.palette()) Bukkit.createBlockData("minecraft:" + b);
+            for (TowerModel.Part p : m.parts) Bukkit.createBlockData("minecraft:" + p.block());
+            n++;
+        }
+        return n;
     }
 }

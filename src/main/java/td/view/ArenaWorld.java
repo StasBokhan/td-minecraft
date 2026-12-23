@@ -51,7 +51,7 @@ public final class ArenaWorld {
         w.setGameRule(GameRules.LOCATOR_BAR, false);
         w.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
         w.setGameRule(GameRules.KEEP_INVENTORY, true);
-        w.setTime(2600);
+        w.setTime(5200);
         w.setStorm(false);
         return w;
     }
@@ -100,12 +100,12 @@ public final class ArenaWorld {
             return new BiomeProvider() {
                 @Override
                 public Biome getBiome(WorldInfo w, int x, int y, int z) {
-                    return Biome.MEADOW;
+                    return x > -12 && x < Valley.AXIS * 2 + 12 && z > -30 && z < 100 ? Biome.CHERRY_GROVE : Biome.MEADOW;
                 }
 
                 @Override
                 public List<Biome> getBiomes(WorldInfo w) {
-                    return List.of(Biome.MEADOW);
+                    return List.of(Biome.CHERRY_GROVE, Biome.MEADOW);
                 }
             };
         }

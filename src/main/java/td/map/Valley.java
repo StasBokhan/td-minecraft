@@ -25,6 +25,8 @@ public final class Valley {
     private static final Mix ROAD_WORN = new Mix(1, "gravel", 5, "coarse_dirt", 3, "dirt_path", 3, "cobblestone", 0.6);
     private static final Mix CLIFF = new Mix(2, "stone", 8, "andesite", 4, "tuff", 2, "cobblestone", 1);
     private static final Mix LOWCLIFF = new Mix(3, "stone", 5, "andesite", 3, "mossy_cobblestone", 2, "moss_block", 1.5, "tuff", 1);
+    /** Боковины уступов: сплошная земля выглядела бы голой. */
+    private static final Mix STEP = new Mix(13, "moss_block", 6, "mossy_cobblestone", 1.4, "stone", 1.6, "andesite", 1, "rooted_dirt", 0.6);
     private static final Mix BED = new Mix(4, "sand", 4, "gravel", 3, "clay", 1, "dirt", 1);
     private static final Mix FLOWERS = new Mix(5, "poppy", 3, "dandelion", 3, "oxeye_daisy", 3, "cornflower", 3, "azure_bluet", 2, "allium", 2, "lily_of_the_valley", 1);
     private static final Mix GARDEN = new Mix(6, "wildflowers[flower_amount=3,facing=north]", 2, "pink_petals[flower_amount=4,facing=east]", 2, "short_grass", 6, "fern", 1, "leaf_litter[segment_amount=2,facing=north]", 1);
@@ -91,7 +93,7 @@ public final class Valley {
         double dx = Math.max(Math.max(-3 - x, x - (AXIS * 2 + 2)), 0), dz = Math.max(Math.max(-4 - z, z - 38), 0), d = Math.hypot(dx, dz);
         double n = big.fbm(x / 52.0, z / 52.0, 4), r = 1 - Math.abs(ridge.fbm(x / 44.0, z / 44.0, 3)) * 1.7;
         double k = smooth((d - 2.5 - 4 * (rough.at(x / 15.0, z / 15.0) + 1)) / 36);
-        double h = k * (15 + 15 * n + 17 * Math.max(0, r) * Math.max(0, r)) + rough.at(x / 7.0, z / 7.0) * Math.min(1.2, k * 5);
+        double h = k * (15 + 15 * n + 17 * Math.max(0, r) * Math.max(0, r)) + rough.at(x / 7.0, z / 7.0) * Math.min(1.6, k * 6) + rough.at(x / 13.0 + 50, z / 13.0) * Math.min(3.4, k * 9);
         // скала над порталом на западе и на востоке
         double px = x < AXIS ? x : AXIS * 2 - 1 - x;
         if (px < -1) {
@@ -114,13 +116,15 @@ public final class Valley {
             int h = height(x, z), slope = Math.max(Math.abs(height(x + 1, z) - height(x - 1, z)), Math.abs(height(x, z + 1) - height(x, z - 1)));
             boolean snow = h > 88 + 4 * patch.at(x / 9.0, z / 9.0), rock = slope >= 4 || slope == 3 && hash(x, h, z, 1) < 0.6 || h > 94 && slope > 1;
             Mix cliff = h < 76 ? LOWCLIFF : CLIFF;
-            for (int y = Math.max(v.y0, h - 14); y <= h; y++) {
+            int px = x < AXIS ? x : AXIS * 2 - 1 - x, low = Math.min(Math.min(height(x - 1, z), height(x + 1, z)), Math.min(height(x, z - 1), height(x, z + 1)));
+            if (px <= -3 && px >= -7 && z > -6 && z < 17 && h > GROUND + 1) rock = hash(x, h, z, 2) < (px > -5 ? 0.9 : 0.5); // скала вокруг портала
+            for (int y = Math.max(v.y0, Math.min(h - 14, GROUND - 6)); y <= h; y++) {
                 String b;
                 if (y < h - 3) b = cliff.at(x, y, z);
-                else if (rock) b = cliff.at(x, y, z);
+                else if (rock || px <= -3 && px >= -4 && z > -6 && z < 17) b = y == h && !rock ? "moss_block" : cliff.at(x, y, z);
                 else if (snow) b = y == h ? "snow_block" : "stone";
-                else if (y == h) b = patch.fbm(x / 11.0, z / 11.0, 2) > 0.32 ? "moss_block" : patch.at(x / 5.0 + 40, z / 5.0) > 0.55 ? "coarse_dirt" : "grass_block";
-                else b = "dirt";
+                else if (y == h) b = patch.fbm(x / 11.0, z / 11.0, 2) > 0.32 || slope >= 2 && hash(x, h, z, 3) < 0.6 ? "moss_block" : patch.at(x / 5.0 + 40, z / 5.0) > 0.6 ? "podzol" : "grass_block";
+                else b = y > low ? STEP.at(x, y, z) : "dirt";
                 v.set(x, y, z, b);
             }
             if (!rock && !snow) cover(x, h + 1, z, 0.2);
@@ -278,7 +282,7 @@ public final class Valley {
 
     /** Фонари на поворотах, где нет клеток. */
     private void lamps(Brush b, boolean[][] busy) {
-        int[][] at = {{1, 2}, {1, 7}, {40, 8}, {40, 14}, {7, 14}, {7, 19}, {3, 14}, {3, 31}, {7, 31}, {36, 26}, {36, 31}, {24, 20 + 2}};
+        int[][] at = {{40, 8}, {40, 14}, {7, 14}, {7, 19}, {3, 14}, {3, 31}, {7, 31}, {36, 26}, {36, 31}, {24, 20 + 2}};
         for (int[] p : at) {
             if (busy[p[0] + 2][p[1] + 3]) continue;
             b.set(p[0], GROUND, p[1], "stone_bricks");
@@ -323,18 +327,19 @@ public final class Valley {
 
     /** Мост через реку между замками. На нём все собираются перед матчем. */
     private void bridge() {
-        for (int x = 53; x <= 62; x++) for (int z = 25; z <= 32; z++) {
-            double q = Math.abs(x + 0.5 - AXIS) / 5.0;
-            int y = GROUND + (q < 0.45 ? 1 : 0);
-            boolean rail = z == 25 || z == 32;
-            v.set(x, y, z, rail ? "stone_bricks" : (x * 7 + z * 3) % 5 == 0 ? "stripped_dark_oak_log[axis=z]" : "spruce_planks");
-            if (q < 0.45) v.set(x, GROUND, z, "stone_bricks");
-            else if (q < 0.7 && !rail) v.set(x, y + 1, z, "spruce_slab");
+        for (int x = 54; x <= 61; x++) for (int z = 26; z <= 31; z++) {
+            double q = Math.abs(x + 0.5 - AXIS);
+            int y = GROUND + (q < 2 ? 1 : 0);
+            boolean rail = z == 26 || z == 31;
+            v.set(x, y, z, rail ? "stone_bricks" : x == 54 || x == 61 || q < 1 ? "stripped_dark_oak_log[axis=z]" : "spruce_planks");
+            if (q < 2) v.set(x, GROUND, z, "stone_bricks");
+            else if (q < 3 && !rail) v.set(x, y + 1, z, "spruce_slab");
             if (rail) {
                 v.set(x, y + 1, z, "stone_brick_wall");
-                if (x == 54 || x == 61 || x == 57 || x == 58) v.set(x, y + 2, z, "lantern");
+                if (q > 3 || q < 1) v.set(x, y + 2, z, "lantern");
             }
         }
+        for (int x = 55; x <= 60; x++) for (int z : new int[] {26, 31}) v.set(x, GROUND - 1, z, x == 55 || x == 60 ? "stone_bricks" : "stone_brick_slab[type=top]");
         // дорожка от моста к лужайкам
         for (int team = 0; team < 2; team++) {
             Brush b = brush(team);

@@ -1,0 +1,144 @@
+package td.play;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.logging.Level;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import td.core.Bot;
+import td.core.Game;
+import td.core.Rules;
+import td.ui.Items;
+import td.ui.Menu;
+import td.ui.StartMenu;
+import td.view.Arena;
+import td.view.Text;
+
+/** Всё, что вокруг матча: ожидание на мосту, настройки, начало и возвращение назад. */
+public final class Lobby {
+    private final Plugin plugin;
+    public final Arena arena;
+    private Match match;
+    private final Map<UUID, Integer> teams = new HashMap<>();
+    // настройки следующего матча
+    public int level = 1;
+    public Rules.Pricing pricing = Rules.Pricing.DOUBLE;
+    public Rules.Arma arma = Rules.Arma.RANDOM;
+
+    public Lobby(Plugin plugin, Arena arena) {
+        this.plugin = plugin;
+        this.arena = arena;
+    }
+
+    public Match match() {
+        return match;
+    }
+
+    public int team(Player p) {
+        return teams.getOrDefault(p.getUniqueId(), 0);
+    }
+
+    public void join(Player p, int team) {
+        teams.put(p.getUniqueId(), team);
+    }
+
+    /** Новый человек на сервере. Первый попадает к синим, второй к красным и так далее. */
+    void welcome(Player p) {
+        int[] n = new int[2];
+        for (Player q : Bukkit.getOnlinePlayers()) if (q != p) n[team(q)]++;
+        teams.putIfAbsent(p.getUniqueId(), n[0] <= n[1] ? 0 : 1);
+        rest(p);
+        if (match != null && !match.finished()) {
+            p.sendMessage(Text.line(Text.GOLD, "Идёт матч. ", Text.GRAY, "Пока можно летать и смотреть, в следующий ты попадёшь сам."));
+            return;
+        }
+        Match.title(p, Text.bold("Замок на замок", Text.GOLD), Text.of("Правой кнопкой по компасу: настроить и начать матч", Text.WHITE), 5000);
+    }
+
+    /** Отправляет игрока ждать на мост. */
+    void rest(Player p) {
+        p.closeInventory();
+        p.getInventory().clear();
+        p.setGameMode(GameMode.ADVENTURE);
+        p.setAllowFlight(true);
+        p.setFlySpeed(0.09f);
+        p.setFoodLevel(20);
+        p.setHealth(20);
+        p.setExp(0);
+        p.setLevel(0);
+        p.setFireTicks(0);
+        if (p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE) != null) p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).setBaseValue(6);
+        p.teleport(arena.bridge());
+        p.getInventory().setItem(4, Items.of(Material.COMPASS, 1, true, Text.of("Меню матча", Text.GOLD), List.of(Text.of("ПКМ: соперник, темп, команды и старт", Text.GRAY))));
+        p.getInventory().setHeldItemSlot(4);
+    }
+
+    void quit(Player p) {
+        if (match != null) match.leave(p);
+        teams.remove(p.getUniqueId());
+    }
+
+    public void menu(Player p) {
+        if (match == null) new StartMenu(p, this).open();
+    }
+
+    /** Рассаживает всех, кто на сервере, по командам. Пустые места занимают боты. */
+    public void start(Player who) {
+        if (match != null) return;
+        List<List<Player>> side = List.of(new ArrayList<>(), new ArrayList<>());
+        for (Player p : Bukkit.getOnlinePlayers()) side.get(team(p)).add(p);
+        int size = Math.max(1, Math.max(side.get(0).size(), side.get(1).size()));
+        Game.Options o = new Game.Options();
+        o.pricing = pricing;
+        o.arma = arma;
+        for (int t = 0; t < 2; t++) for (int i = 0; i < size; i++) {
+            boolean man = i < side.get(t).size();
+            o.seats.add(new Game.Seat(t, !man, level, man ? side.get(t).get(i).getName() : "Бот " + (i + 1)));
+        }
+        run(o);
+        for (int t = 0; t < 2; t++) for (int i = 0; i < side.get(t).size(); i++) match.seat(side.get(t).get(i), match.game.players.get(t * size + i));
+        boolean bots = side.get(0).isEmpty() || side.get(1).isEmpty();
+        Component text = Text.line(Text.GOLD, "Матч начался. ", Text.GRAY, "Темп: " + pricing.title.toLowerCase() + ", Армагеддон: " + arma.title.toLowerCase() + (bots ? ", соперник: " + Bot.LEVELS[level].title().toLowerCase() + " бот" : "") + ".");
+        for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(text);
+    }
+
+    Match run(Game.Options o) {
+        match = new Match(arena, o);
+        return match;
+    }
+
+    public void stop() {
+        if (match == null) return;
+        match.close();
+        match = null;
+        for (Player p : Bukkit.getOnlinePlayers()) rest(p);
+    }
+
+    /** Пустой матч: только правила и показ, для проверок. */
+    boolean crashed;
+
+    public void tick() {
+        if (match == null) {
+            if (Bukkit.getCurrentTick() % 10 == 0) for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu m) m.refresh();
+            return;
+        }
+        try {
+            match.tick();
+        } catch (RuntimeException e) {
+            crashed = true;
+            plugin.getLogger().log(Level.SEVERE, "Матч остановлен из-за ошибки", e);
+            for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(Text.of("В матче случилась ошибка, он остановлен. Подробности в журнале сервера.", Text.BAD));
+            stop();
+            return;
+        }
+        if (match.finished()) stop();
+    }
+}

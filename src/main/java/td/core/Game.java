@@ -93,7 +93,7 @@ public final class Game {
 
     /** Моб на дороге. s: сколько блоков прошёл, side: сдвиг поперёк дороги. */
     public static final class Unit {
-        public final int id, owner, lv;
+        public final int id, team, owner, lv;
         public final Mob kind;
         public double hp, max, s, before, side;
         public boolean dead, foot, givesExp = true;
@@ -101,13 +101,12 @@ public final class Game {
         public int slow, stun, free, burn, poison;
         /** Какое по счёту деление слизня и когда моба последний раз ранили. */
         public int gen, hit = -99;
-        /** Сюда показ складывает свою куклу моба. */
-        public Object view;
         double burnDps;
         int burnBy = -1, poisonBy = -1, ignited = -999, attackAt, summonAt, eatAt, healTick, healCount;
 
-        Unit(int id, Mob kind, int lv, int owner) {
+        Unit(int id, int team, Mob kind, int lv, int owner) {
             this.id = id;
+            this.team = team;
             this.kind = kind;
             this.lv = lv;
             this.owner = owner;
@@ -135,7 +134,6 @@ public final class Game {
         public double damage;
         /** Заряд Пиявки в тиках. */
         public int charge;
-        public Object view;
         int wait = 10;
         byte[] cover;
         long coverKey = -1;
@@ -556,7 +554,7 @@ public final class Game {
     // ---------- мобы ----------
 
     private Unit spawn(int team, Mob k, int lv, int owner) {
-        Unit m = new Unit(ids++, k, lv, owner);
+        Unit m = new Unit(ids++, team, k, lv, owner);
         m.hp = m.max = k.hp[lv - 1];
         m.side = (rnd() - 0.5) * 2.4;
         m.summonAt = t + Rules.ticks(Rules.GIANT_SUMMON);
@@ -1079,7 +1077,7 @@ public final class Game {
         for (Team T : teams) {
             T.hp = Math.min(T.hp, Rules.CASTLE * Rules.CASTLE_ARMAGEDDON);
             if (arma != Rules.Arma.BOSS) continue;
-            Unit m = new Unit(ids++, Mob.WITHER, 1, -1);
+            Unit m = new Unit(ids++, T.id, Mob.WITHER, 1, -1);
             m.hp = m.max = Mob.WITHER.hp[0];
             m.eatAt = t + Rules.ticks(Rules.BOSS_EATS);
             m.summonAt = t + Rules.ticks(Rules.BOSS_SUMMONS);

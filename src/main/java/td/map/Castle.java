@@ -27,6 +27,19 @@ final class Castle {
         gate();
         keep();
         yard();
+        backGate();
+    }
+
+    /** Задний проход к мосту. */
+    private void backGate() {
+        for (int x = X1 - 1; x <= X1 + 1; x++) {
+            b.box(x, G + 1, MID - 1, x, G + 3, MID, "air");
+            for (int z = MID - 2; z <= MID + 1; z++) b.set(x, G, z, "stone_bricks");
+        }
+        for (int y = 1; y <= 3; y++) for (int z : new int[] {MID - 2, MID + 1}) b.set(X1, G + y, z, "polished_deepslate");
+        b.box(X1, G + 4, MID - 2, X1, G + 4, MID + 1, "polished_deepslate");
+        b.set(X1, G + 3, MID - 1, "stone_brick_stairs[facing=north,half=top]");
+        b.set(X1, G + 3, MID, "stone_brick_stairs[facing=south,half=top]");
     }
 
     private void walls() {
@@ -104,9 +117,12 @@ final class Castle {
             b.set(X0, G + 4, z, "iron_bars");
         }
         // щит и знамёна над воротами
-        b.box(X0 - 1, G + 7, MID - 1, X0 - 1, G + 9, MID, color + "_concrete");
-        b.set(X0 - 2, G + 8, MID - 1, "gold_block");
-        b.set(X0 - 2, G + 8, MID, "gold_block");
+        String[] shield = {"dggd", "gccg", "gwwg", "gccg", "dggd"};
+        for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++) {
+            char k = shield[i].charAt(j);
+            if (i == 4 && (j == 0 || j == 3)) continue;
+            b.set(X0 - 1, G + 10 - i, MID - 2 + j, k == 'c' ? color + "_concrete" : k == 'w' ? "white_concrete" : k == 'g' ? "gold_block" : "polished_deepslate");
+        }
         for (int z : new int[] {MID - 4, MID + 3}) {
             b.set(X0 - 2, G + 8, z, color + "_wall_banner[facing=west]");
             b.set(X0 - 2, G + 5, z, "lantern");

@@ -1,33 +1,89 @@
 # Сценарий снимков: по одной команде на строку (см. ShotRunner)
-ms 4000
+ms 5000
 chunks 60000
-f1
-shot bridge
-cmd tp @s 58 90 62 180 25
-ms 3000
-chunks 60000
-shot castles
-cmd tp @s 20 84 42 180 38
+shot join
+use
+ms 900
+shot startmenu
+close
+cmd td start
 ms 2500
 chunks 60000
-shot lane
-cmd tp @s 24.5 65 21 160 5
-ms 2000
-chunks 60000
-shot road
-cmd tp @s 14 68 9 80 10
-ms 2000
-chunks 60000
-shot portal
-cmd tp @s 30 72 29 -90 8
-ms 2000
-chunks 60000
-shot gate
-cmd tp @s 48 86 29 100 25
-ms 2000
-chunks 60000
-shot keep
-cmd tp @s -20 130 100 -140 40
+shot lookout
+cmd td money
+cmd td ready
+cmd td build ARCHER 0 1 1
+cmd td build ARCHER 1 2 1
+cmd td build ARCHER 2 3 1
+cmd td build ARCHER 3 4 1
+cmd td build ARCHER 4 2 2
+cmd td build ARCHER 5 3 2
+cmd td build ARCHER 6 4 2
+cmd td build ARTILLERY 7 1 1
+cmd td build ARTILLERY 8 2 1
+cmd td build ARTILLERY 9 3 1
+cmd td build ARTILLERY 10 4 1
+cmd td build ARTILLERY 11 4 2
+cmd td build MAGE 34 1
+cmd td build MAGE 35 2
+cmd td build MAGE 36 3
+cmd td build MAGE 37 4
+cmd td build ICE 38 1
+cmd td build ICE 39 2
+cmd td build ICE 40 4
+cmd td build POISON 41 2
+cmd td build QUAKE 42 2
+cmd td build QUAKE 46 4
+cmd td build SORCERER 54 1
+cmd td build SORCERER 55 3 1
+cmd td build SORCERER 56 4 2
+cmd td build ZEUS 57 1
+cmd td build ZEUS 58 4 1
+cmd td build ZEUS 59 4 2
+cmd td build POISON 60 4 1
+cmd td build NECRO 25 1
+cmd td build TURRET 26 1
+cmd td build LEECH 27 1
+cmd td build TURRET 47 3 1
+cmd td build TURRET 48 3 2
 ms 3000
 chunks 60000
-shot far
+f1
+cmd tp @s 13 72 15 180 22
+ms 2500
+shot row1
+cmd tp @s 30 72 15 180 22
+ms 1500
+shot row1b
+cmd tp @s 20 71 31 180 22
+ms 1500
+shot row2
+cmd tp @s 20 72 45 180 20
+ms 1500
+shot row3
+cmd tp @s 20 75 1 0 25
+ms 1500
+shot big
+cmd td send ZOMBIE 12 5
+ms 7000
+cmd tp @s 20 70 8.5 75 12
+ms 1500
+shot fight1
+ms 700
+shot fight2
+f1
+cmd tp @s 44 86 29 125 28
+ms 1000
+slot 1
+ms 1200
+shot overview
+slot 2
+use
+ms 900
+shot troops
+close
+slot 3
+use
+ms 900
+shot bazaar
+close

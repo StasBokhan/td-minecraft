@@ -1,0 +1,139 @@
+package td.play;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
+import td.core.Game;
+import td.core.Mob;
+import td.core.Potion;
+import td.core.Rules;
+import td.core.Tower;
+import td.view.Text;
+
+/** /td открывает меню. Остальное для ведущего и для автоматической проверки. */
+public final class Commands implements CommandExecutor, TabCompleter {
+    private final Lobby lobby;
+
+    public Commands(Lobby lobby) {
+        this.lobby = lobby;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender who, Command c, String label, String[] a) {
+        if (a.length == 0) {
+            if (who instanceof Player p) {
+                if (lobby.match() == null) lobby.menu(p);
+                else p.sendMessage(Text.of("Матч уже идёт. Закончить его раньше можно часами в последней ячейке.", Text.GRAY));
+            }
+            return true;
+        }
+        if (!who.hasPermission("td.admin")) {
+            who.sendMessage(Text.of("Эта команда только для ведущего сервера.", Text.BAD));
+            return true;
+        }
+        try {
+            String r = admin(who, a);
+            if (r != null) who.sendMessage(Text.of(r, Text.GRAY));
+        } catch (RuntimeException e) {
+            who.sendMessage(Text.of("Не получилось: " + e.getMessage(), Text.BAD));
+            if (Boolean.getBoolean("td.test")) throw e;
+        }
+        return true;
+    }
+
+    private String admin(CommandSender who, String[] a) {
+        Match m = lobby.match();
+        Game g = m == null ? null : m.game;
+        switch (a[0]) {
+            case "start" -> {
+                lobby.start(who instanceof Player p ? p : null);
+                return null;
+            }
+            case "stop" -> {
+                lobby.stop();
+                return "Матч остановлен";
+            }
+            case "duel" -> { // бот против бота, люди смотрят
+                Game.Options o = new Game.Options();
+                o.pricing = lobby.pricing;
+                o.arma = lobby.arma;
+                if (a.length > 1) o.seed = Integer.parseInt(a[1]);
+                for (int t = 0; t < 2; t++) o.seats.add(new Game.Seat(t, true, lobby.level, "Бот"));
+                lobby.stop();
+                lobby.run(o);
+                return "Боты начали";
+            }
+        }
+        if (g == null) return "Сначала начни матч: /td start";
+        int team = who instanceof Player p && m.of(p) != null ? m.of(p).g.team : 0;
+        Game.Gamer me = who instanceof Player p && m.of(p) != null ? m.of(p).g : g.players.get(0);
+        switch (a[0]) {
+            case "money" -> {
+                for (Game.Gamer q : g.players) if (q.team == me.team) {
+                    q.coins += 1e6;
+                    q.exp += 1e6;
+                }
+                return "Монет и опыта хватит на всё";
+            }
+            case "skip" -> { // промотать правила вперёд без показа
+                int n = (int) (Double.parseDouble(a[1]) * Rules.TPS);
+                for (int i = 0; i < n && g.phase != Game.Phase.END; i++) g.tick();
+                g.events.clear();
+                m.show.resync();
+                return "Прошло " + a[1] + " с";
+            }
+            case "ready" -> {
+                Game.Deny no = g.ready();
+                return no == null ? null : no.text;
+            }
+            case "build" -> { // build ARCHER 3 [уровень] [ветка] [команда]
+                int t = a.length > 5 ? Integer.parseInt(a[5]) : team;
+                Game.Gamer q = g.players.stream().filter(z -> z.team == t).findFirst().orElseThrow();
+                q.coins += 1e5;
+                Game.Deny no = g.build(q, Integer.parseInt(a[2]), Tower.valueOf(a[1].toUpperCase(Locale.ROOT)));
+                if (no != null) return no.text;
+                Game.Built w = g.teams[t].at(Integer.parseInt(a[2]));
+                int lv = a.length > 3 ? Integer.parseInt(a[3]) : 1, path = a.length > 4 ? Integer.parseInt(a[4]) : 1;
+                while (w.lv < lv) if (g.upgrade(q, w.id, path) != null) break;
+                return null;
+            }
+            case "send" -> { // send ZOMBIE 12 [уровень] [на чью дорогу]
+                Mob k = Mob.valueOf(a[1].toUpperCase(Locale.ROOT));
+                int n = Integer.parseInt(a[2]), lv = a.length > 3 ? Integer.parseInt(a[3]) : 1, t = a.length > 4 ? Integer.parseInt(a[4]) : team;
+                Game.Gamer q = g.players.stream().filter(z -> z.team != t).findFirst().orElseThrow();
+                q.coins += 1e6;
+                q.exp += 1e6;
+                while (q.level(k) < lv) g.unlock(q, k);
+                q.sendAt = 0;
+                Game.Deny no = g.send(q, new ArrayList<>(Collections.nCopies(n, k)));
+                return no == null ? null : no.text;
+            }
+            case "potion" -> {
+                Potion k = Potion.valueOf(a[1].toUpperCase(Locale.ROOT));
+                me.coins += 1e5;
+                me.exp += 1e5;
+                me.potionAt = 0;
+                g.unlock(me, k);
+                Game.Deny no = g.drink(me, k, Double.parseDouble(a[2]));
+                return no == null ? null : no.text;
+            }
+            default -> {
+                return "Не знаю команду " + a[0];
+            }
+        }
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender who, Command c, String label, String[] a) {
+        if (a.length != 1 || !who.hasPermission("td.admin")) return List.of();
+        List<String> l = new ArrayList<>(List.of("start", "stop", "duel", "money", "skip", "ready", "build", "send", "potion"));
+        l.removeIf(s -> !s.startsWith(a[0]));
+        return l;
+    }
+}
