@@ -27,8 +27,9 @@ tasks.register('shots', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 	jvmArgs.add('-Dfabric.client.gametest.modid=td-client-test')
 	jvmArgs.add('-Dtd.script=' + file(providers.gradleProperty('script').getOrElse('shots.txt')).absolutePath)
 	jvmArgs.add('-Dtd.server=' + providers.gradleProperty('server').getOrElse('localhost:25565'))
+	jvmArgs.add('-Dtd.distance=' + providers.gradleProperty('distance').getOrElse('10'))
 	jvmArgs.add('-Xmx3G')
-	runDir = file('run')
+	runDir = file(providers.gradleProperty('dir').getOrElse('run'))
 	useXVFB = true
 	outputs.upToDateWhen { false }
 }

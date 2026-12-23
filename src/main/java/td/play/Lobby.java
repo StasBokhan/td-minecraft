@@ -55,6 +55,10 @@ public final class Lobby {
         int[] n = new int[2];
         for (Player q : Bukkit.getOnlinePlayers()) if (q != p) n[team(q)]++;
         teams.putIfAbsent(p.getUniqueId(), n[0] <= n[1] ? 0 : 1);
+        if (match != null && match.back(p)) {
+            join(p, match.of(p).g.team);
+            return;
+        }
         rest(p);
         if (match != null && !match.finished()) {
             p.sendMessage(Text.line(Text.GOLD, "Идёт матч. ", Text.GRAY, "Пока можно летать и смотреть, в следующий ты попадёшь сам."));
@@ -122,9 +126,6 @@ public final class Lobby {
         for (Player p : Bukkit.getOnlinePlayers()) rest(p);
     }
 
-    /** Пустой матч: только правила и показ, для проверок. */
-    boolean crashed;
-
     public void tick() {
         if (match == null) {
             if (Bukkit.getCurrentTick() % 10 == 0) for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu m) m.refresh();
@@ -133,7 +134,6 @@ public final class Lobby {
         try {
             match.tick();
         } catch (RuntimeException e) {
-            crashed = true;
             plugin.getLogger().log(Level.SEVERE, "Матч остановлен из-за ошибки", e);
             for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(Text.of("В матче случилась ошибка, он остановлен. Подробности в журнале сервера.", Text.BAD));
             stop();

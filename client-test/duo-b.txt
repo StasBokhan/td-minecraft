@@ -1,0 +1,27 @@
+# Второй игрок: ждёт, пока первый начнёт матч
+size 960 540
+scale 2
+ms 2000
+cmd td expect team 1
+holding blaze_rod 300000
+ms 9000
+shot b_start
+slot 2
+use
+ms 900
+pick 9
+pick 9
+pick 9
+pick 52
+cmd td expect sent 3
+close
+cmd tp @s 108 72 9 200 35
+ms 1500
+shot b_attacked
+cmd td expect lane 1 9
+rejoin 4000
+ms 2500
+shot b_back
+cmd td expect people 2
+cmd td expect sent 3
+ms 45000

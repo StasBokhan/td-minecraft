@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.logging.Level;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -69,6 +71,9 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 lobby.run(o);
                 return "Боты начали";
             }
+            case "expect" -> {
+                if (Boolean.getBoolean("td.test")) return expect((Player) who, a);
+            }
         }
         if (g == null) return "Сначала начни матч: /td start";
         int team = who instanceof Player p && m.of(p) != null ? m.of(p).g.team : 0;
@@ -127,6 +132,33 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 return "Не знаю команду " + a[0];
             }
         }
+    }
+
+    /** Для проверки на GitHub: expect towers 5 [9]. Дошло ли действие игрока до правил, видно по журналу сервера. */
+    private String expect(Player p, String[] a) {
+        Match m = lobby.match();
+        Session s = m == null ? null : m.of(p);
+        double v = switch (a[1]) {
+            case "match" -> m == null ? 0 : 1;
+            case "people" -> m == null ? 0 : m.people();
+            case "team" -> lobby.team(p);
+            case "winner" -> m.game.winner;
+            case "phase" -> m.game.phase.ordinal();
+            case "towers" -> m.game.teams[s.g.team].towers.size();
+            case "levels" -> m.game.teams[s.g.team].towers.stream().mapToInt(w -> w.lv).sum();
+            case "lane" -> m.game.teams[s.g.team].mobs.size();
+            case "clouds" -> m.game.teams[s.g.team].clouds.size();
+            case "sent" -> s.g.sent;
+            case "mine" -> s.g.mine;
+            case "bow" -> s.g.bow;
+            case "shots" -> s.g.shootAt;
+            default -> throw new IllegalArgumentException(a[1]);
+        };
+        double min = Double.parseDouble(a[2]), max = a.length > 3 ? Double.parseDouble(a[3]) : min;
+        boolean ok = v >= min && v <= max;
+        String text = "Проверка " + (ok ? "прошла" : "не прошла") + ": " + a[1] + " = " + Text.dec(v) + (ok ? "" : ", а нужно от " + Text.dec(min) + " до " + Text.dec(max));
+        Bukkit.getLogger().log(ok ? Level.INFO : Level.SEVERE, text);
+        return text;
     }
 
     @Override

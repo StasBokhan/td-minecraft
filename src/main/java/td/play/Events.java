@@ -82,8 +82,8 @@ public final class Events implements Listener {
             return;
         }
         switch (held) {
-            case MACE, AIR -> {
-                if (right) s.match.hammer(s, p.isSneaking());
+            case BLAZE_ROD, AIR -> {
+                if (right) s.match.wand(s, p.isSneaking());
             }
             case CHEST -> {
                 if (right) new TroopsMenu(s).open();

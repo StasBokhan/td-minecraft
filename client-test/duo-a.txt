@@ -1,0 +1,36 @@
+# Двое людей друг против друга: первый игрок, он начинает матч
+size 960 540
+scale 2
+ms 3000
+players 2 300000
+ms 3000
+cmd td expect team 0
+use
+ms 900
+shot a_menu
+pick 49
+ms 3000
+cmd td expect people 2
+slot 9
+use
+ms 900
+pick 11
+ms 500
+cmd td expect phase 1
+slot 2
+use
+ms 900
+pick 9
+pick 9
+pick 52
+cmd td expect sent 2
+close
+ms 12000
+cmd tp @s 8 72 9 160 35
+ms 1500
+shot a_attacked
+cmd td expect lane 1 9
+# соперник выходит и возвращается
+ms 25000
+cmd td expect people 2
+shot a_end

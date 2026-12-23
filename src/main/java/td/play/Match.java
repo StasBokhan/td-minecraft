@@ -38,13 +38,19 @@ import td.view.Text;
 
 /** Один матч от подготовки до салюта: правила, показ и люди, которые в нём играют. */
 public final class Match {
-    /** Докуда достаёт молоток строителя, блоков. */
+    /** Докуда достаёт жезл строителя, блоков. */
     private static final double REACH = 48;
+    /** Сколько секунд команда ждёт вышедших, прежде чем проиграть. */
+    private static final int WAIT = 60;
 
     public final Game game;
     public final Arena arena;
     public final Show show;
     private final Map<UUID, Session> people = new LinkedHashMap<>();
+    /** Кто вышел посреди матча: место остаётся за ним. */
+    private final Map<UUID, Session> away = new HashMap<>();
+    /** Сколько тиков в команде нет никого из её людей. */
+    private final int[] alone = new int[2];
     private final Map<UUID, Hud> huds = new HashMap<>();
     private final Map<UUID, int[]> looks = new HashMap<>();
     private Game.Phase phase = Game.Phase.PREP;
@@ -72,7 +78,7 @@ public final class Match {
         huds.put(p.getUniqueId(), new Hud(p, game, g));
         hotbar(s);
         p.getInventory().setHeldItemSlot(0);
-        title(p, Text.bold(g.team == 0 ? "Ты за синих" : "Ты за красных", Text.TEAM[g.team]), Text.of("Молотком по клеткам: строй башни", Text.WHITE), 4000);
+        title(p, Text.bold(g.team == 0 ? "Ты за синих" : "Ты за красных", Text.TEAM[g.team]), Text.of("Жезлом по клеткам: строй башни", Text.WHITE), 4000);
         return s;
     }
 
@@ -89,18 +95,41 @@ public final class Match {
         looks.remove(p.getUniqueId());
         Hud h = huds.remove(p.getUniqueId());
         if (h != null) h.close();
-        if (s != null && people.isEmpty()) game.finish(1 - s.g.team);
+        if (s == null || over >= 0) return;
+        away.put(p.getUniqueId(), s);
+        boolean last = !manned(people, s.g.team);
+        for (Session q : people.values()) q.p.sendMessage(Text.line(Text.BAD, p.getName() + " вышел. ", Text.GRAY, last ? "Если за минуту он не вернётся, победа твоя." : "Его башни остались на месте."));
     }
 
-    public boolean empty() {
-        return people.isEmpty();
+    /** Вернулся тот, кто вышел посреди матча: сажает его на прежнее место. */
+    boolean back(Player p) {
+        Session old = over >= 0 ? null : away.remove(p.getUniqueId());
+        if (old == null) return false;
+        Session s = seat(p, old.g);
+        s.wave.addAll(old.wave);
+        s.lastTower = old.lastTower;
+        s.lastPath = old.lastPath;
+        s.potion = old.potion;
+        hotbar(s);
+        title(p, Text.bold("С возвращением", Text.GOLD), Text.of("Матч продолжается", Text.WHITE), 2500);
+        for (Session q : people.values()) if (q != s) q.p.sendMessage(Text.line(Text.GOLD, p.getName(), Text.GRAY, " вернулся."));
+        return true;
+    }
+
+    private static boolean manned(Map<UUID, Session> who, int team) {
+        for (Session s : who.values()) if (s.g.team == team) return true;
+        return false;
+    }
+
+    int people() {
+        return people.size();
     }
 
     // ---------- панель предметов ----------
 
     public void hotbar(Session s) {
         ItemStack[] bar = new ItemStack[9];
-        bar[0] = Items.of(Material.MACE, Text.of("Молоток строителя", Text.GOLD), Text.of("ПКМ по клетке: построить или улучшить", Text.GRAY), Text.of("Shift + ПКМ: повторить последнее", Text.GRAY));
+        bar[0] = Items.of(Material.BLAZE_ROD, Text.of("Жезл строителя", Text.GOLD), Text.of("ПКМ по клетке: построить или улучшить", Text.GRAY), Text.of("Shift + ПКМ: повторить последнее", Text.GRAY));
         bar[1] = Items.of(Material.CHEST, Text.of("Войска", Text.GOLD), Text.of("ПКМ: собрать волну и отправить врагу", Text.GRAY), Text.of("ЛКМ: послать ту же волну ещё раз", Text.GRAY));
         bar[2] = Items.of(Material.STONE_BRICKS, Text.of("Лавка замка", Text.GOLD), Text.of("Шахта, лук и зелья", Text.GRAY));
         bar[3] = Items.of(Material.BOW, Text.line(Text.GOLD, "Лук ", Text.WHITE, Text.roman(s.g.bow + 1)), Text.of("Стреляй по мобам на своей дороге", Text.GRAY));
@@ -127,8 +156,8 @@ public final class Match {
 
     // ---------- действия ----------
 
-    /** Правая кнопка с молотком или пустой рукой. */
-    void hammer(Session s, boolean again) {
+    /** Правая кнопка с жезлом или пустой рукой. */
+    void wand(Session s, boolean again) {
         int[] at = arena.target(s.p, REACH);
         if (at == null) {
             s.hint(Text.of("Наведи на клетку у дороги", Text.GRAY));
@@ -192,7 +221,13 @@ public final class Match {
     // ---------- тик ----------
 
     void tick() {
-        if (over < 0) game.tick();
+        if (over < 0) {
+            for (int i = 0; i < 2; i++) {
+                alone[i] = manned(away, i) && !manned(people, i) ? alone[i] + 1 : 0;
+                if (alone[i] > WAIT * 20) game.finish(1 - i);
+            }
+            game.tick();
+        }
         for (Ev e : game.events) tell(e);
         show.tick();
         if (over >= 0) over++;

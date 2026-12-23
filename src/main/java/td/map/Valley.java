@@ -254,8 +254,8 @@ public final class Valley {
         int n = s.size();
         for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
             boolean corner = (x == 0 || x == n - 1) && (y == 0 || y == n - 1), mid = x == n / 2 && y == n / 2, ring = x == 0 || y == 0 || x == n - 1 || y == n - 1;
-            String k = dark ? "moss_block" : "grass_block";
-            if (n == 5 && ring) k = corner ? "mossy_stone_bricks" : "moss_block";
+            String k = dark ? "green_terracotta" : "grass_block";
+            if (n == 5 && ring) k = corner ? "mossy_stone_bricks" : "green_terracotta";
             else if (n == 5) k = mid ? "chiseled_stone_bricks" : "grass_block";
             else if (mid) k = dark ? "mossy_cobblestone" : "cobblestone";
             b.set(s.x() + x, GROUND, s.y() + y, k);

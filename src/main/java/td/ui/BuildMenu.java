@@ -69,6 +69,6 @@ public final class BuildMenu extends Menu {
                 p.closeInventory();
             });
         }
-        put(22, Items.of(Material.PAPER, Text.of("Подсказка", Text.SKY), Text.of("Shift + ПКМ молотком по клетке", Text.GRAY), Text.of("строит такую же башню ещё раз.", Text.GRAY)));
+        put(22, Items.of(Material.PAPER, Text.of("Подсказка", Text.SKY), Text.of("Shift + ПКМ жезлом по клетке", Text.GRAY), Text.of("строит такую же башню ещё раз.", Text.GRAY)));
     }
 }

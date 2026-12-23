@@ -22,8 +22,8 @@ function Save-File([string]$url, [string]$to) {
 
 function Test-Java([string]$exe) {
     if (-not (Test-Path -LiteralPath $exe)) { return $false }
-    $v = (cmd /c "`"$exe`" -version 2>&1") -join ' '
-    return ($v -match 'version "(\d+)') -and ([int]$Matches[1] -ge 25)
+    $ErrorActionPreference = 'SilentlyContinue'
+    return ((& $exe --version 2>$null) -join ' ') -match '^\w+ 25\b'
 }
 
 Say ''
@@ -31,6 +31,8 @@ Say '  ЗАМОК НА ЗАМОК' 'Yellow'
 Say ''
 
 try {
+    if (Get-NetTCPConnection -LocalPort 25565 -State Listen -ErrorAction SilentlyContinue) { throw 'Сервер уже запущен в другом окне. Закрой его и попробуй снова.' }
+
     # Java 25: сначала своя из этой папки, потом установленная, иначе скачиваем
     $java = Join-Path $PSScriptRoot 'java\bin\java.exe'
     if (-not (Test-Java $java)) {
@@ -40,7 +42,8 @@ try {
             Say 'Скачиваю Java 25, это около 50 МБ и только один раз...'
             Save-File 'https://api.adoptium.net/v3/binary/latest/25/ga/windows/x64/jre/hotspot/normal/eclipse' 'java.zip'
             foreach ($d in 'java', 'java.tmp') { if (Test-Path $d) { Remove-Item $d -Recurse -Force } }
-            Expand-Archive -LiteralPath 'java.zip' -DestinationPath 'java.tmp'
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $PSScriptRoot 'java.zip'), (Join-Path $PSScriptRoot 'java.tmp'))
             Move-Item -LiteralPath (Get-ChildItem 'java.tmp' -Directory | Select-Object -First 1).FullName -Destination 'java'
             Remove-Item 'java.tmp' -Recurse -Force
             Remove-Item 'java.zip' -Force
@@ -69,11 +72,13 @@ try {
     New-Item -ItemType Directory -Force 'plugins' | Out-Null
     if (-not $NoUpdate) {
         try {
-            $new = ((Invoke-WebRequest -Uri "$game/version.txt" -UserAgent $agent -UseBasicParsing).Content).ToString().Trim()
+            $new, $hash = "$(Invoke-RestMethod -Uri "$game/version.txt" -UserAgent $agent -UseBasicParsing)".Trim() -split '\s+'
             $old = if (Test-Path 'game.version') { (Get-Content 'game.version' -Raw).Trim() } else { '' }
             if ($new -ne $old -or -not (Test-Path 'plugins\TowerDefence.jar')) {
                 Say "Обновляю игру до версии $new..."
-                Save-File "$game/TowerDefence.jar" 'plugins\TowerDefence.jar'
+                Save-File "$game/TowerDefence.jar" 'game.new.jar'
+                if ((Get-FileHash 'game.new.jar' -Algorithm SHA256).Hash -ne $hash) { throw 'Файл игры скачался не целиком' }
+                Move-Item 'game.new.jar' 'plugins\TowerDefence.jar' -Force
                 Set-Content 'game.version' $new -Encoding ASCII
             }
         } catch {
@@ -94,7 +99,7 @@ try {
     }
 
     $ram = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
-    $heap = if ($ram -ge 14) { 4 } elseif ($ram -ge 8) { 3 } else { 2 }
+    $heap = if ($ram -ge 12) { 3 } else { 2 }
     $lan = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.PrefixOrigin -in 'Dhcp', 'Manual' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
 
     Say ''
@@ -105,7 +110,7 @@ try {
     Say 'Чтобы выключить сервер, напиши здесь stop и нажми Enter.' 'Green'
     Say ''
 
-    & $java "-Xms$($heap)G" "-Xmx$($heap)G" '-Dstdout.encoding=UTF-8' '-Dstderr.encoding=UTF-8' '--enable-native-access=ALL-UNNAMED' '-jar' 'paper.jar' 'nogui'
+    & $java "-Xms1G" "-Xmx$($heap)G" '-Dstdout.encoding=UTF-8' '-Dstderr.encoding=UTF-8' '--enable-native-access=ALL-UNNAMED' '-jar' 'paper.jar' 'nogui'
     Say ''
     Say 'Сервер выключен.' 'Gray'
 } catch {
