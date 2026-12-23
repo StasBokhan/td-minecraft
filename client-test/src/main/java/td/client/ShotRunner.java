@@ -40,7 +40,6 @@ public class ShotRunner implements FabricClientGameTest {
 
 		c.runOnClient(mc -> {
 			mc.options.renderDistance().set(Integer.getInteger("td.distance", 10));
-			mc.options.hideGui = false;
 			ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address), new ServerData("td", address, ServerData.Type.OTHER), false, null);
 		});
 		long until = System.currentTimeMillis() + 120_000;
@@ -89,7 +88,10 @@ public class ShotRunner implements FabricClientGameTest {
 				height = Integer.parseInt(a[1]);
 			}
 			case "shot" -> c.takeScreenshot(TestScreenshotOptions.of(arg).withSize(width, height));
-			case "gui" -> c.runOnClient(mc -> mc.options.hideGui = arg.equals("off"));
+			case "f1" -> {
+				c.getInput().pressKey(InputConstants.KEY_F1);
+				c.waitTick();
+			}
 			case "look" -> c.runOnClient(mc -> {
 				mc.player.setYRot(Float.parseFloat(a[0]));
 				mc.player.setXRot(Float.parseFloat(a[1]));
