@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
@@ -45,7 +46,7 @@ public class ShotRunner implements FabricClientGameTest {
 		long until = System.currentTimeMillis() + 120_000;
 
 		while (!c.computeOnClient(mc -> mc.level != null && mc.player != null && !(mc.gui.screen() instanceof LevelLoadingScreen))) {
-			if (System.currentTimeMillis() > until) {
+			if (System.currentTimeMillis() > until || c.computeOnClient(mc -> mc.gui.screen() instanceof DisconnectedScreen)) {
 				c.takeScreenshot("connect_failed");
 				throw new AssertionError("Не удалось зайти на сервер");
 			}
