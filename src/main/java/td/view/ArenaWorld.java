@@ -40,6 +40,7 @@ public final class ArenaWorld {
         w.setGameRule(GameRules.SPAWN_MOBS, false);
         w.setGameRule(GameRules.SPAWN_MONSTERS, false);
         w.setGameRule(GameRules.MOB_GRIEFING, false);
+        w.setGameRule(GameRules.MAX_ENTITY_CRAMMING, 0);
         w.setGameRule(GameRules.MOB_DROPS, false);
         w.setGameRule(GameRules.BLOCK_DROPS, false);
         w.setGameRule(GameRules.FALL_DAMAGE, false);

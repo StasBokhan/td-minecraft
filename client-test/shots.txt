@@ -31,7 +31,7 @@ ms 500
 cmd td expect towers 1
 use
 ms 700
-pick 13
+pick 12
 cmd td expect levels 2
 shot tower
 close

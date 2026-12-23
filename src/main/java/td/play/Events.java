@@ -1,5 +1,6 @@
 package td.play;
 
+import com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -23,6 +24,7 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -164,9 +166,20 @@ public final class Events implements Listener {
         keep(e.getPlayer(), e);
     }
 
-    /** Книга рецептов в игре не нужна, а её всплывающие окна мешают. */
+    /** Достижения и рецепты в игре не нужны, а их всплывающие окна мешают. */
+    @EventHandler
+    public void advancement(PlayerAdvancementCriterionGrantEvent e) {
+        e.setCancelled(true);
+    }
+
     @EventHandler
     public void recipe(PlayerRecipeDiscoverEvent e) {
+        e.setCancelled(true);
+    }
+
+    /** Лук не изнашивается. */
+    @EventHandler
+    public void wear(PlayerItemDamageEvent e) {
         e.setCancelled(true);
     }
 

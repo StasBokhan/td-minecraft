@@ -75,13 +75,18 @@ public final class Arena {
 
     /** Где стоит игрок в начале матча: на смотровой площадке своего замка. */
     public Location lookout(int team) {
-        Location l = new Location(world, Valley.worldX(team, 42), Valley.GROUND + 25, 27);
+        Location l = new Location(world, Valley.worldX(team, 42 + spread(1.5)), Valley.GROUND + 25, 27 + spread(1.5));
         l.setDirection(new Vector(team == 0 ? -1 : 1, -0.75, -0.62));
         return l;
     }
 
     /** Мост между замками: здесь ждут начала. */
     public Location bridge() {
-        return new Location(world, Valley.AXIS, Valley.GROUND + 2, 29, 180, -4);
+        return new Location(world, Valley.AXIS + spread(1.4), Valley.GROUND + 2, 29 + spread(1.2), 180, -4);
+    }
+
+    /** Небольшой сдвиг, чтобы люди не стояли друг в друге. */
+    private static double spread(double r) {
+        return (Math.random() - 0.5) * 2 * r;
     }
 }

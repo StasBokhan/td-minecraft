@@ -326,7 +326,6 @@ public final class Dolls {
                 e.setAI(false);
                 e.setSilent(true);
                 e.setInvulnerable(true);
-                e.setCollidable(false);
                 e.setGravity(false);
                 e.setPersistenceRequired(true);
                 e.setCanPickupItems(false);

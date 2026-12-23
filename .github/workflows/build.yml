@@ -164,6 +164,15 @@ jobs:
           Start-Game ''
           if ((Get-Content window.txt -Raw -Encoding utf8) -match 'Скачиваю') { throw 'Второй запуск снова всё скачивает' }
 
+          Write-Host '=== Запуск прямо из архива, без распаковки'
+          $alone = Join-Path $env:RUNNER_TEMP 'alone'
+          New-Item -ItemType Directory $alone | Out-Null
+          Copy-Item START.bat $alone
+          Start-Process cmd.exe -ArgumentList '/c', "$alone\START.bat" -Wait -RedirectStandardInput empty.txt -RedirectStandardOutput alone.txt
+          $said = Get-Content alone.txt -Raw -Encoding utf8
+          $said
+          if ($said -notmatch 'распакуй') { throw 'Нет подсказки про распаковку' }
+
   publish:
     name: Выложить свежую версию
     needs: [game, windows]

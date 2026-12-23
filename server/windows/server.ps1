@@ -7,11 +7,13 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Set-Location -LiteralPath $PSScriptRoot
 
 $minecraft = '26.3'
 $agent = 'td-minecraft/1.0 (https://github.com/StasBokhan/td-minecraft)'
 $game = 'https://raw.githubusercontent.com/StasBokhan/td-minecraft/dist'
+
+$here = $PSScriptRoot
+$link = Join-Path $env:PUBLIC 'td-server'
 
 function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color }
 
@@ -33,8 +35,16 @@ Say ''
 try {
     if (Get-NetTCPConnection -LocalPort 25565 -State Listen -ErrorAction SilentlyContinue) { throw 'Сервер уже запущен в другом окне. Закрой его и попробуй снова.' }
 
+    # Java не запускается, если в пути к ней есть русские буквы. Тогда работаем через ссылку на эту же папку.
+    if ($here -match '[^\x00-\x7F]') {
+        if (Test-Path -LiteralPath $link) { [IO.Directory]::Delete($link) }
+        New-Item -ItemType Junction -Path $link -Target $here | Out-Null
+        $here = $link
+    }
+    Set-Location -LiteralPath $here
+
     # Java 25: сначала своя из этой папки, потом установленная, иначе скачиваем
-    $java = Join-Path $PSScriptRoot 'java\bin\java.exe'
+    $java = Join-Path $here 'java\bin\java.exe'
     if (-not (Test-Java $java)) {
         $have = Get-Command java.exe -ErrorAction SilentlyContinue
         if ($have -and (Test-Java $have.Source)) { $java = $have.Source }
@@ -43,7 +53,7 @@ try {
             Save-File 'https://api.adoptium.net/v3/binary/latest/25/ga/windows/x64/jre/hotspot/normal/eclipse' 'java.zip'
             foreach ($d in 'java', 'java.tmp') { if (Test-Path $d) { Remove-Item $d -Recurse -Force } }
             Add-Type -AssemblyName System.IO.Compression.FileSystem
-            [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $PSScriptRoot 'java.zip'), (Join-Path $PSScriptRoot 'java.tmp'))
+            [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $here 'java.zip'), (Join-Path $here 'java.tmp'))
             Move-Item -LiteralPath (Get-ChildItem 'java.tmp' -Directory | Select-Object -First 1).FullName -Destination 'java'
             Remove-Item 'java.tmp' -Recurse -Force
             Remove-Item 'java.zip' -Force
@@ -100,13 +110,13 @@ try {
 
     $ram = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
     $heap = if ($ram -ge 12) { 3 } else { 2 }
-    $lan = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.PrefixOrigin -in 'Dhcp', 'Manual' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
+    $lan = Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { $_.IPv4Address.IPAddress } | Select-Object -First 1
 
     Say ''
     Say 'Сервер запускается. Когда внизу появится строка Done, заходи:' 'Green'
     Say "  1. В лаунчере выбери версию $minecraft." 'Green'
     Say '  2. Сетевая игра, Прямое подключение, адрес localhost.' 'Green'
-    if ($lan) { Say "  Друзьям в той же сети Wi-Fi: адрес $($lan.IPAddress)" 'Green' }
+    if ($lan) { Say "  Друзьям в той же сети Wi-Fi: адрес $lan" 'Green' }
     Say 'Чтобы выключить сервер, напиши здесь stop и нажми Enter.' 'Green'
     Say ''
 
@@ -118,4 +128,7 @@ try {
     Say "Не получилось: $($_.Exception.Message)" 'Red'
     Say 'Проверь интернет и запусти START.bat ещё раз. Если не помогло, пришли Клоду снимок этого окна.' 'Red'
     exit 1
+} finally {
+    Set-Location -LiteralPath $PSScriptRoot
+    if ($here -eq $link -and $here -ne $PSScriptRoot) { [IO.Directory]::Delete($link) }
 }
