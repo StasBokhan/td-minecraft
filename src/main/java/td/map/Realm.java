@@ -39,6 +39,8 @@ public abstract class Realm {
     /** Для каждого столбца половины карты: расстояние до дороги, место на ней, расстояние до ближайшей клетки. */
     protected final float[] far, along, gap;
     protected final int[] spotAt;
+    /** Ближайшая к столбцу клетка. */
+    protected final short[] close;
     /** Занятые постройками столбцы: туда не сажаем деревья. */
     protected final boolean[] used;
 
@@ -58,6 +60,7 @@ public abstract class Realm {
         along = new float[w * d];
         gap = new float[w * d];
         spotAt = new int[w * d];
+        close = new short[w * d];
         used = new boolean[w * d];
         measure();
     }
@@ -122,10 +125,23 @@ public abstract class Realm {
                 Track.Spot s = track.spots.get(i);
                 double dx = Math.max(Math.max(s.x() - x - 0.5, x + 0.5 - s.x() - s.size()), 0), dz = Math.max(Math.max(s.y() - z - 0.5, z + 0.5 - s.y() - s.size()), 0);
                 double q2 = Math.hypot(dx, dz);
-                if (q2 < g) g = q2;
+                if (q2 < g) {
+                    g = q2;
+                    close[c] = (short) i;
+                }
                 if (q2 == 0 && x >= s.x() && z >= s.y() && x < s.x() + s.size() && z < s.y() + s.size()) spotAt[c] = i + 1;
             }
             gap[c] = (float) g;
+        }
+    }
+
+    /** Плавная земля: закреплённые столбцы держат высоту, остальные заполняют промежутки между ними без уступов. */
+    protected void relax(float[] h, boolean[] fixed, int rounds) {
+        for (int r = 0; r < rounds; r++) for (int i = 0; i < h.length; i++) {
+            int c = (r & 1) == 0 ? i : h.length - 1 - i, x = c % w, z = c / w;
+            if (fixed[c]) continue;
+            float a = h[x > 0 ? c - 1 : c], b = h[x < w - 1 ? c + 1 : c], e = h[z > 0 ? c - w : c], f = h[z < d - 1 ? c + w : c];
+            h[c] += 1.86f * ((a + b + e + f) / 4 - h[c]);
         }
     }
 

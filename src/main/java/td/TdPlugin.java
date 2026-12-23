@@ -8,7 +8,7 @@ import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import td.core.Tower;
-import td.map.Islands;
+import td.map.Maps;
 import td.map.Realm;
 import td.map.TowerModel;
 import td.play.Commands;
@@ -19,9 +19,6 @@ import td.view.ArenaWorld;
 
 /** Точка входа: строит карту и включает игру. */
 public final class TdPlugin extends JavaPlugin {
-    /** Карты в порядке меню. */
-    private static final List<Supplier<Realm>> MAPS = List.of(Islands::build);
-
     private Lobby lobby;
 
     @Override
@@ -29,7 +26,7 @@ public final class TdPlugin extends JavaPlugin {
         try {
             long t = System.nanoTime();
             List<CompletableFuture<Realm>> build = new ArrayList<>();
-            for (Supplier<Realm> r : MAPS) build.add(CompletableFuture.supplyAsync(r));
+            for (Supplier<Realm> r : Maps.ALL) build.add(CompletableFuture.supplyAsync(r));
             ArenaWorld.sweep();
             List<Arena> arenas = new ArrayList<>();
             for (CompletableFuture<Realm> r : build) {

@@ -148,7 +148,7 @@ public final class Islands extends Realm {
         land(b);
         pave(b);
         for (int i = 0; i < track.spots.size(); i++) pad(b, track.spots.get(i), spotY(i), "polished_deepslate", "chiseled_stone_bricks", "polished_andesite", "stone_bricks");
-        new Castle(b.shift(GATE, YARD, 104), team == 0 ? "blue" : "red").build();
+        new Castle(b.shift(GATE, YARD, 104), team == 0 ? "blue" : "red", Castle.GREY).build();
         dress(b, new Scenery(b, team == 0 ? "blue" : "red"));
         clear(b);
         for (int i = 0; i < SPANS.length; i++) bridge(b, i, team == 0 ? "blue" : "red");

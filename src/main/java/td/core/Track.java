@@ -138,15 +138,20 @@ public final class Track {
 
     public static final Track ISLANDS = islands();
 
+    /** Дорога шириной 5 из таблиц: точки осевой линии и клетки {угол x, угол y, сторона}. */
+    public static Track of(String id, String title, double[][] line, int[][] cells) {
+        List<Spot> s = new ArrayList<>();
+        for (int[] q : cells) s.add(new Spot(q[0], q[1], q[2]));
+        return new Track(id, title, 5, line, s);
+    }
+
     private static Track islands() {
         List<double[]> p = new ArrayList<>(List.of(new double[][] {{3, 14.5}, {12, 14.5}, {22, 15.1}, {33, 14.5}, {48, 14.5}, {56, 13.5}, {66, 13.3}, {74, 14.5}}));
         bend(p, 74, 37, 22.5, -90, 90);
         p.addAll(List.of(new double[][] {{62, 59.5}, {47, 59.5}, {38, 60.5}, {28, 59.5}}));
         bend(p, 28, 82, 22.5, -90, -270);
         p.addAll(List.of(new double[][] {{37, 104.5}, {53, 104.5}, {63, 105.9}, {74, 103.7}, {82, 104.4}, {88, 104.5}}));
-        List<Spot> s = new ArrayList<>();
-        for (int[] q : SPOTS) s.add(new Spot(q[0], q[1], q[2]));
-        return new Track("islands", "Острова", 5, p.toArray(new double[0][]), s);
+        return of("islands", "Острова", p.toArray(new double[0][]), SPOTS);
     }
 
     /** Поворот по дуге: центр, радиус, углы в градусах. Первая точка дуги уже есть в списке. */
