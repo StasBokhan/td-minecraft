@@ -96,7 +96,7 @@ final class Scenery {
 
     /** Красные ворота. along: проход вдоль оси X. */
     void torii(int x, int y, int z, boolean along) {
-        for (int s = -1; s <= 1; s += 2) for (int k = 0; k <= 7; k++) put(x, z, along, 0, s * 3, y + k, k == 0 ? "polished_deepslate" : "red_concrete");
+        for (int s = -1; s <= 1; s += 2) for (int k = -4; k <= 7; k++) put(x, z, along, 0, s * 3, y + k, k <= 1 ? "polished_deepslate" : "red_concrete");
         for (int i = -4; i <= 4; i++) put(x, z, along, 0, i, y + 6, "red_concrete");
         for (int i = -5; i <= 5; i++) {
             put(x, z, along, 0, i, y + 8, Math.abs(i) == 5 ? "red_concrete" : "red_terracotta");
@@ -111,8 +111,19 @@ final class Scenery {
 
     /** Трёхъярусная пагода. */
     void pagoda(int x, int y, int z) {
-        b.box(x - 5, y, z - 5, x + 5, y, z + 5, new Mix(421, "stone_bricks", 4, "mossy_stone_bricks", 2, "andesite", 2));
-        b.box(x - 4, y + 1, z - 4, x + 4, y + 1, z + 4, "polished_andesite");
+        Mix stone = new Mix(421, "stone_bricks", 4, "mossy_stone_bricks", 2, "andesite", 2);
+        for (int dz = -6; dz <= 6; dz++) for (int dx = -6; dx <= 6; dx++) { // помост доходит до земли
+            for (int k = 1; k <= 30; k++) b.set(x + dx, y + k, z + dz, "air");
+            boolean out = Math.abs(dx) == 6 || Math.abs(dz) == 6;
+            for (int k = out ? 0 : 1; k > -7; k--) {
+                if (k < 0 && Blocks.solid(Blocks.name(b.get(x + dx, y + k, z + dz)))) break;
+                b.set(x + dx, y + k, z + dz, k == 1 ? "polished_andesite" : stone.at(x + dx, k, z + dz));
+            }
+            boolean rail = Math.max(Math.abs(dx), Math.abs(dz)) == 5 && !(dz == 5 && Math.abs(dx) <= 1);
+            if (rail) b.set(x + dx, y + 2, z + dz, Math.abs(dx) == 5 && Math.abs(dz) == 5 || dz == 5 && Math.abs(dx) == 2 ? "stripped_mangrove_log" : "mangrove_fence");
+            if (dz == 6 && Math.abs(dx) <= 1) b.set(x + dx, y + 1, z + dz, "polished_andesite_stairs[facing=north]");
+        }
+        for (int s = -1; s <= 1; s += 2) b.set(x + s * 2, y + 3, z + 5, "lantern");
         int base = y + 2;
         for (int t = 0; t < 3; t++) {
             int r = 3 - (t == 2 ? 1 : 0), h = t == 0 ? 4 : 3;
@@ -122,7 +133,20 @@ final class Scenery {
                 boolean door = t == 0 && dz == r && Math.abs(dx) <= 1 && k < 3;
                 b.set(x + dx, base + k, z + dz, door ? "air" : cx && cz ? "stripped_mangrove_log" : k == h - 1 ? "red_terracotta" : (dx == 0 || dz == 0) && k > 0 ? "yellow_stained_glass" : "white_terracotta");
             }
-            b.set(x, base + 1, z, "shroomlight");
+            if (t == 0) { // алтарь, колокол и подушки
+                b.box(x - 1, base, z - 2, x + 1, base, z - 2, "polished_deepslate");
+                b.set(x, base + 1, z - 2, "gold_block");
+                for (int s = -1; s <= 1; s += 2) {
+                    b.set(x + s, base + 1, z - 2, "potted_cherry_sapling");
+                    b.set(x + s * 2, base, z - 1, "red_wool");
+                    b.set(x + s * 2, base, z + 1, "red_wool");
+                    b.set(x + s * 2, base + 2, z - 2, "lantern");
+                    b.set(x + s * 2, base + 1, z - 2, "mangrove_fence");
+                    b.set(x + s * 2, base, z - 2, "mangrove_fence");
+                }
+                for (int k = 0; k <= 4; k++) b.set(x, base, z + 3 - k, "red_carpet");
+            }
+            b.set(x, base + h - 1, z, "shroomlight");
             // крыша с загнутыми углами
             int y1 = base + h, o = r + 2;
             for (int k = 0; k < 3; k++) for (int dz = -o + k; dz <= o - k; dz++) for (int dx = -o + k; dx <= o - k; dx++) {
@@ -144,32 +168,6 @@ final class Scenery {
 
     static final Mix ICE = new Mix(431, "packed_ice", 6, "blue_ice", 3, "snow_block", 1);
 
-    /** Бревенчатый дом с заснеженной крышей. */
-    void cabin(int x, int y, int z) {
-        b.box(x - 4, y, z - 3, x + 4, y, z + 3, "cobblestone");
-        for (int k = 1; k <= 4; k++) for (int dz = -3; dz <= 3; dz++) for (int dx = -4; dx <= 4; dx++) {
-            boolean ex = Math.abs(dx) == 4, ez = Math.abs(dz) == 3;
-            b.set(x + dx, y + k, z + dz, !ex && !ez ? "air" : ex && ez ? "stripped_spruce_log" : k <= 1 ? "cobblestone" : "spruce_log[axis=" + (ez ? "x" : "z") + "]");
-        }
-        for (int dx : new int[] {-2, 2}) for (int s = -1; s <= 1; s += 2) {
-            b.set(x + dx, y + 2, z + s * 3, "yellow_stained_glass");
-            b.set(x + dx, y + 3, z + s * 3, "yellow_stained_glass");
-            b.set(x + dx, y + 2, z + s * 2, "shroomlight");
-        }
-        b.set(x, y + 1, z + 3, "spruce_door[facing=north,half=lower]");
-        b.set(x, y + 2, z + 3, "spruce_door[facing=north,half=upper]");
-        for (int i = 0; i <= 4; i++) for (int dx = -5; dx <= 5; dx++) for (int s = -1; s <= 1; s += 2) {
-            int dz = s * (4 - i);
-            b.set(x + dx, y + 4 + i, z + dz, i == 4 ? "spruce_planks" : "spruce_stairs[facing=" + (s < 0 ? "south" : "north") + "]");
-            if (i < 4 && Math.abs(dx) == 4) for (int k = Math.abs(dz) - 1; k >= 0; k--) b.set(x + dx, y + 4 + i, z + s * k, "spruce_planks");
-            if (i > 0) b.fill(x + dx, y + 5 + i, z + dz, "snow[layers=2]");
-        }
-        for (int k = 1; k <= 10; k++) b.set(x + 3, y + k, z - 2, k == 10 ? "campfire[lit=true]" : "cobblestone");
-        b.set(x + 2, y + 1, z + 4, "barrel[facing=up]");
-        for (int i = 0; i < 3; i++) b.set(x - 4 + i, y + 1, z + 4, "spruce_log[axis=x]");
-        b.set(x - 3, y + 2, z + 4, "spruce_log[axis=x]");
-    }
-
     void snowman(int x, int y, int z) {
         b.set(x, y + 1, z, "snow_block");
         b.set(x, y + 2, z, "snow_block");
@@ -178,38 +176,62 @@ final class Scenery {
 
     // ---------- осень ----------
 
-    /** Ветряная мельница: белая башня, крылья смотрят на восток. */
+    /** Ветряная мельница на каменном основании: восьмигранная башня, балкон, крылья смотрят на север, дверь на восток. */
     void windmill(int x, int y, int z) {
-        for (int k = 0; k <= 15; k++) {
-            double r = 4.4 - k * 0.11;
-            for (int dz = -5; dz <= 5; dz++) for (int dx = -5; dx <= 5; dx++) {
-                double q = Math.hypot(dx, dz);
-                if (q > r) continue;
-                boolean edge = q > r - 1.05;
-                b.set(x + dx, y + k, z + dz, k == 0 ? "cobblestone" : !edge ? k % 5 == 0 ? "spruce_planks" : "air" : k <= 2 ? "cobblestone" : k % 5 == 0 ? "stripped_spruce_log" : hash(x + dx, k, z + dz, 441) < 0.12 ? "calcite" : "white_terracotta");
+        int hub = y + 17, plane = z - 7;
+        for (int dz = -7; dz <= 7; dz++) for (int dx = -7; dx <= 7; dx++) {
+            double q = Math.max(Math.max(Math.abs(dx), Math.abs(dz)), (Math.abs(dx) + Math.abs(dz)) * 0.74);
+            if (q <= 6.4) for (int k = 1; k <= 8; k++) b.set(x + dx, y + k, z + dz, "air");
+            for (int k = -5; k <= 15; k++) {
+                double r = k <= 3 ? 5.2 : 4.7 - (k - 3) * 0.08;
+                if (q > r || k < 0 && Blocks.solid(Blocks.name(b.get(x + dx, y + k, z + dz)))) continue;
+                boolean edge = q > r - 1, rib = Math.abs(dx) == Math.abs(dz) || Math.abs(Math.abs(dx) - Math.abs(dz)) >= 4 && (dx == 0 || dz == 0);
+                b.set(x + dx, y + k, z + dz, !edge ? k <= 0 || k == 5 || k == 10 || k == 15 ? "spruce_planks" : "air" : k <= 3 ? House.COBBLE.at(x + dx, k, z + dz) : k == 4 || k == 10 || k == 15 ? "stripped_dark_oak_log[axis=" + (Math.abs(dz) >= Math.abs(dx) ? "x" : "z") + "]" : rib ? "stripped_dark_oak_log" : House.WHITE.at(x + dx, k, z + dz));
+            }
+            // балкон на подпорках
+            if (q > 4.7 && q <= 6.3) {
+                b.set(x + dx, y + 5, z + dz, "spruce_slab[type=top]");
+                if (q > 5.6) b.set(x + dx, y + 6, z + dz, "spruce_fence");
+            }
+            // шатёр: ряды гонта, каждый на блок уже
+            for (int k = 0; k <= 5; k++) {
+                double r = 5.4 - k * 0.95;
+                if (q <= r) b.set(x + dx, y + 16 + k, z + dz, q > r - 1 && k < 5 ? hash(x + dx, k, z + dz, 442) < 0.2 ? "spruce_planks" : "dark_oak_planks" : k == 0 ? "spruce_planks" : "dark_oak_planks");
             }
         }
-        for (int k = 0; k < 6; k++) { // купол
-            double r = 4.4 * Math.sqrt(1 - Math.pow(k / 6.0, 2));
-            for (int dz = -5; dz <= 5; dz++) for (int dx = -5; dx <= 5; dx++) if (Math.hypot(dx, dz) <= r) b.set(x + dx, y + 16 + k, z + dz, hash(dx, k, dz, 442) < 0.3 ? "spruce_planks" : "dark_oak_planks");
+        b.set(x, y + 22, z, "dark_oak_fence");
+        b.set(x, y + 23, z, "lightning_rod");
+        for (int k : new int[] {7, 12}) for (int[] w : new int[][] {{4, 0}, {-4, 0}, {0, 4}, {0, -4}}) for (int i = 0; i < 2; i++) { // окна
+            boolean ew = w[0] != 0;
+            int e = k == 7 ? 4 : 3, wx = x + Integer.signum(w[0]) * e, wz = z + Integer.signum(w[1]) * e;
+            if (k == 12 && w[1] < 0) continue;
+            b.set(wx, y + k + i, wz, "glass_pane");
         }
-        for (int[] w : new int[][] {{4, 7, 0}, {0, 7, 4}, {0, 7, -4}, {4, 12, 0}}) {
-            b.set(x + (w[0] == 4 ? 3 : 0), y + w[1], z + (w[2] == 0 ? 0 : w[2] > 0 ? 3 : -3), "yellow_stained_glass");
-            b.set(x + (w[0] == 4 ? 2 : 0), y + w[1], z + (w[2] == 0 ? 0 : w[2] > 0 ? 2 : -2), "shroomlight");
+        for (int k : new int[] {3, 8, 13}) b.set(x, y + k, z + 1, "lantern[hanging=" + (k == 3) + "]");
+        b.set(x, y + 4, z + 1, "spruce_planks");
+        // дверь с крыльцом и выход на балкон
+        for (int k = 1; k <= 2; k++) b.set(x + 5, y + k, z, "spruce_door[facing=west,half=" + (k == 1 ? "lower" : "upper") + "]");
+        for (int s = -1; s <= 1; s++) b.set(x + 6, y + 3, z + s, "spruce_slab[type=top]");
+        b.set(x + 6, y, z, "cobblestone");
+        for (int k = 6; k <= 7; k++) b.set(x, y + k, z + 4, "spruce_door[facing=north,half=" + (k == 6 ? "lower" : "upper") + "]");
+        // лестница внутри, жернов и мешки
+        for (int k = 1; k <= 14; k++) b.set(x - 3, y + k, z, k <= 14 ? "ladder[facing=east]" : "air");
+        b.set(x, y + 1, z, "smooth_stone");
+        b.set(x, y + 2, z, "grindstone[face=floor,facing=east]");
+        b.set(x + 1, y + 1, z + 3, "barrel[facing=up]");
+        b.set(x, y + 1, z + 3, "barrel[facing=up]");
+        b.set(x, y + 2, z + 3, "barrel[facing=south]");
+        b.set(x - 1, y + 1, z - 3, "hay_block");
+        b.set(x, y + 1, z - 3, "hay_block[axis=x]");
+        b.set(x, y + 2, z - 3, "hay_block");
+        // вал и четыре крыла: лонжерон, решётка и полотно с одной стороны
+        for (int dz = plane; dz <= z; dz++) b.set(x, hub, dz, "stripped_dark_oak_log[axis=z]");
+        for (int q = 0; q < 4; q++) for (int i = 1; i <= 9; i++) for (int j = 0; j <= 3; j++) {
+            if (j > 0 && i < 3) continue;
+            int u = q == 0 ? i : q == 1 ? -j : q == 2 ? -i : j, v = q == 0 ? j : q == 1 ? i : q == 2 ? -j : -i;
+            b.set(x + u, hub + v, plane, j == 0 ? "stripped_dark_oak_log[axis=" + (q % 2 == 0 ? "x" : "y") + "]" : j == 3 || i == 3 || i == 9 || i == 6 ? "dark_oak_fence" : "white_wool");
         }
-        b.set(x, y + 1, z + 4, "spruce_door[facing=north,half=lower]");
-        b.set(x, y + 2, z + 4, "spruce_door[facing=north,half=upper]");
-        // крылья крест-накрест
-        int hub = y + 16, fx = x + 6;
-        for (int dx = 3; dx <= 6; dx++) b.set(x + dx, hub, z, "stripped_dark_oak_log[axis=x]");
-        for (int i = 1; i <= 11; i++) for (int q = 0; q < 4; q++) {
-            double a = Math.PI / 2 * q + 0.42;
-            int cy = (int) Math.round(Math.sin(a) * i), cz = (int) Math.round(Math.cos(a) * i);
-            b.set(fx, hub + cy, z + cz, "dark_oak_fence");
-            if (i > 2) for (int k = 1; k <= 2; k++) b.set(fx, hub + (int) Math.round(Math.sin(a) * i + Math.cos(a) * k), z + (int) Math.round(Math.cos(a) * i - Math.sin(a) * k), i % 4 == 3 ? "white_terracotta" : "white_wool");
-        }
-        b.set(fx, hub, z, "stripped_dark_oak_log[axis=x]");
-        b.set(fx + 1, hub, z, "gold_block");
+        b.set(x, hub, plane - 1, "gold_block");
     }
 
     /** Поле: грядки пшеницы и тыкв за забором. */
@@ -231,47 +253,44 @@ final class Scenery {
         }
     }
 
-    /** Развалины: круг старых колонн с перемычками и костёр посередине. */
-    void ruin(int x, int y, int z, double r) {
-        Mix stone = new Mix(461, "stone_bricks", 4, "mossy_stone_bricks", 4, "cracked_stone_bricks", 3, "mossy_cobblestone", 1);
-        for (int i = 0; i < 8; i++) {
-            double a = i * Math.PI / 4 + 0.2;
-            int cx = x + (int) Math.round(Math.cos(a) * r), cz = z + (int) Math.round(Math.sin(a) * r), h = i % 3 == 0 ? 2 + (int) (hash(i, 0, 0, 462) * 2) : 6;
-            for (int k = 0; k <= h; k++) b.set(cx, y + k, cz, k == 1 ? "chiseled_stone_bricks" : stone.at(cx, k, cz));
-            if (h == 6 && i % 3 == 1) {
-                double a2 = (i + 1) * Math.PI / 4 + 0.2;
-                for (double t = 0; t <= 1; t += 0.1) b.set((int) Math.round(Noise.mix(cx, x + Math.cos(a2) * r, t)), y + 7, (int) Math.round(Noise.mix(cz, z + Math.sin(a2) * r, t)), stone.at(cx, i, (int) (t * 10)));
+    /** Беседка: восемь резных столбов, скамьи по кругу, медная крыша и очаг в середине. */
+    void pavilion(int x, int y, int z) {
+        for (int dz = -6; dz <= 6; dz++) for (int dx = -6; dx <= 6; dx++) {
+            double q = Math.max(Math.max(Math.abs(dx), Math.abs(dz)), (Math.abs(dx) + Math.abs(dz)) * 0.72);
+            if (q > 6) continue;
+            for (int k = 1; k <= 9; k++) b.set(x + dx, y + k, z + dz, "air");
+            boolean out = q > 5, ring = q > 4 && q <= 5;
+            for (int k = out ? 0 : 1; k > -6; k--) {
+                if (k < 0 && Blocks.solid(Blocks.name(b.get(x + dx, y + k, z + dz)))) break;
+                b.set(x + dx, y + k, z + dz, k == 1 ? ring ? "polished_granite" : (dx + dz & 1) == 0 ? "mud_bricks" : "packed_mud" : House.COBBLE.at(x + dx, k, z + dz));
+            }
+            // крыша: каждый ряд на блок выше и уже
+            for (int k = 0; k <= 5; k++) {
+                double r = 6 - k * 1.05;
+                if (q > r || q <= r - 2) continue;
+                String m = hash(x + dx, k, z + dz, 462) < 0.3 ? "waxed_weathered_cut_copper" : "waxed_oxidized_cut_copper";
+                b.set(x + dx, y + 7 + k, z + dz, k == 0 && q > 5 ? m + "_slab" : m);
             }
         }
-        b.set(x, y + 1, z, "campfire[lit=true]");
-        for (int[] s : new int[][] {{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) b.set(x + s[0], y + 1, z + s[1], "stripped_oak_log[axis=" + (s[0] == 0 ? "x" : "z") + "]");
-    }
-
-    // ---------- остров замка ----------
-
-    /** Домик с двускатной крышей. Дверь на север, к дороге. */
-    void cottage(int x, int y, int z, String roof, String frame, int salt) {
-        b.box(x - 3, y, z - 3, x + 3, y, z + 2, "cobblestone");
-        for (int k = 1; k <= 4; k++) for (int dz = -3; dz <= 2; dz++) for (int dx = -3; dx <= 3; dx++) {
-            boolean ex = Math.abs(dx) == 3, ez = dz == -3 || dz == 2;
-            b.set(x + dx, y + k, z + dz, !ex && !ez ? "air" : ex && ez ? frame + "_log" : k == 4 ? "stripped_" + frame + "_log[axis=" + (ez ? "x" : "z") + "]" : k == 1 ? "cobblestone" : hash(x + dx, k, z + dz, salt) < 0.2 ? "calcite" : "white_terracotta");
+        for (int i = 0; i < 8; i++) {
+            int cx = x + new int[] {5, 5, 2, -2, -5, -5, -2, 2}[i], cz = z + new int[] {-2, 2, 5, 5, 2, -2, -5, -5}[i];
+            for (int k = 2; k <= 6; k++) b.set(cx, y + k, cz, k == 2 ? "polished_granite" : k == 6 ? "dark_oak_log[axis=" + (Math.abs(cx - x) == 5 ? "z" : "x") + "]" : "stripped_dark_oak_log");
+            if (i % 2 == 0) b.set(x + (cx - x) * 3 / 5, y + 6, z + (cz - z) * 3 / 5, "lantern[hanging=true]");
         }
-        for (int dx : new int[] {-2, 2}) {
-            b.set(x + dx, y + 2, z - 3, "yellow_stained_glass");
-            b.set(x + dx, y + 2, z - 2, "shroomlight");
-            b.set(x + dx, y + 1, z - 4, "flowering_azalea");
+        for (int i = -1; i <= 1; i++) { // балки между столбами и скамьи
+            for (int s = -1; s <= 1; s += 2) {
+                b.set(x + s * 5, y + 6, z + i, "dark_oak_log[axis=z]");
+                b.set(x + i, y + 6, z + s * 5, "dark_oak_log[axis=x]");
+                b.set(x + s * 4, y + 2, z + i, "dark_oak_stairs[facing=" + (s > 0 ? "east" : "west") + "]");
+            }
+            b.set(x + i, y + 2, z - 4, "dark_oak_stairs[facing=north]");
+            for (int s = -1; s <= 1; s += 2) b.set(x + i, y + 1, z + s * 6, "mud_brick_stairs[facing=" + (s > 0 ? "north" : "south") + "]");
         }
-        b.set(x - 3, y + 2, z, "yellow_stained_glass");
-        b.set(x + 3, y + 2, z, "yellow_stained_glass");
-        b.set(x, y + 1, z - 3, frame + "_door[facing=south,half=lower]");
-        b.set(x, y + 2, z - 3, frame + "_door[facing=south,half=upper]");
-        b.set(x, y, z - 4, "dirt_path");
-        for (int i = 0; i <= 3; i++) for (int dx = -4; dx <= 4; dx++) {
-            b.set(x + dx, y + 4 + i, z - 4 + i, roof + "_stairs[facing=south]");
-            b.set(x + dx, y + 4 + i, z + 3 - i, roof + "_stairs[facing=north]");
-            if (Math.abs(dx) == 3) for (int dz = -3 + i; dz <= 2 - i; dz++) b.set(x + dx, y + 4 + i, z + dz, i == 1 && (dz == 0 || dz == -1) ? "yellow_stained_glass" : frame + "_planks");
-        }
-        for (int k = 1; k <= 9; k++) b.set(x + 2, y + k, z + 1, k == 9 ? "campfire[lit=true]" : "bricks");
+        for (int[] c : new int[][] {{3, 4}, {4, 3}, {-3, 4}, {-4, 3}, {3, -4}, {4, -3}, {-3, -4}, {-4, -3}}) b.set(x + c[0], y + 6, z + c[1], "dark_oak_planks");
+        b.set(x, y + 13, z, "gold_block");
+        b.set(x, y + 14, z, "lightning_rod");
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) b.set(x + dx, y + 1, z + dz, dx == 0 && dz == 0 ? "netherrack" : "polished_granite");
+        b.set(x, y + 2, z, "campfire[lit=true]");
     }
 
     // ---------- по всей карте ----------

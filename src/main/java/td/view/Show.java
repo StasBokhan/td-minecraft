@@ -18,7 +18,6 @@ import org.bukkit.entity.Mannequin;
 import td.core.Ev;
 import td.core.Game;
 import td.core.Potion;
-import td.map.Islands;
 
 /** Весь показ одного матча: читает состояние и события правил и рисует их в мире. */
 public final class Show {
@@ -41,8 +40,7 @@ public final class Show {
         dolls = new Dolls(a, game);
         towers = new Towers(a, dolls, fx);
         for (int t = 0; t < 2; t++) for (int i = 0; i < 2; i++) {
-            Location l = new Location(a.world, a.map.worldX(t, Islands.GATE + 1.6), Islands.YARD + 16, Islands.LOBBY_Z + (i == 0 ? -2.5 : 3.5), t == 0 ? 90 : -90, 10);
-            guards[t][i] = towers.person(l, t, Material.BOW, t * 2 + i + 4);
+            guards[t][i] = towers.person(a.of(t, a.map.guards[i]), t, Material.BOW, t * 2 + i + 4);
         }
     }
 

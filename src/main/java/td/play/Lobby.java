@@ -5,11 +5,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -25,7 +28,15 @@ import td.view.Text;
 /** Всё, что вокруг матча: ожидание между замками, настройки, начало и возвращение назад. */
 public final class Lobby {
     private final Plugin plugin;
-    public final Arena arena;
+    /** Все карты по порядку меню и та, на которой сейчас играют или ждут. */
+    public final List<Arena> arenas;
+    private Arena arena;
+    /** Здесь бот «Кошмар» считает атаки: в стороне, чтобы сервер не дёргался. */
+    private final Executor mind = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "td-nightmare");
+        t.setDaemon(true);
+        return t;
+    });
     private Match match;
     private final Map<UUID, Integer> teams = new HashMap<>();
     // настройки следующего матча
@@ -33,9 +44,31 @@ public final class Lobby {
     public Rules.Pricing pricing = Rules.Pricing.NORMAL;
     public Rules.Arma arma = Rules.Arma.RANDOM;
 
-    public Lobby(Plugin plugin, Arena arena) {
+    public Lobby(Plugin plugin, List<Arena> arenas) {
         this.plugin = plugin;
-        this.arena = arena;
+        this.arenas = arenas;
+        arena = arenas.get(0);
+    }
+
+    public Arena arena() {
+        return arena;
+    }
+
+    /** Карта этого мира или null. */
+    public Arena at(World w) {
+        for (Arena a : arenas) if (a.world == w) return a;
+        return null;
+    }
+
+    /** Меняет карту: все, кто ждёт матча, сразу переносятся на неё и могут осмотреться. */
+    public void choose(Arena a, Player who) {
+        if (match != null || a == arena) return;
+        arena = a;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            rest(p);
+            Match.title(p, Text.bold(a.map.title, Text.GOLD), Text.of("ПКМ компасом: начать матч", Text.WHITE), 3500);
+            if (p != who) p.sendMessage(Text.line(Text.GOLD, who.getName(), Text.GRAY, " выбрал карту «" + a.map.title + "»."));
+        }
     }
 
     public Match match() {
@@ -80,8 +113,8 @@ public final class Lobby {
         p.setLevel(0);
         p.setFireTicks(0);
         if (p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE) != null) p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).setBaseValue(6);
-        p.teleport(arena.bridge());
-        p.getInventory().setItem(4, Items.of(Material.COMPASS, 1, true, Text.of("Меню матча", Text.GOLD), List.of(Text.of("ПКМ: соперник, темп, команды и старт", Text.GRAY))));
+        p.teleport(arena.rest());
+        p.getInventory().setItem(4, Items.of(Material.COMPASS, 1, true, Text.of("Меню матча", Text.GOLD), List.of(Text.of("ПКМ: карта, соперник, темп, команды и старт", Text.GRAY))));
         p.getInventory().setHeldItemSlot(4);
     }
 
@@ -110,11 +143,13 @@ public final class Lobby {
         run(o);
         for (int t = 0; t < 2; t++) for (int i = 0; i < side.get(t).size(); i++) match.seat(side.get(t).get(i), match.game.players.get(t * size + i));
         boolean bots = side.get(0).isEmpty() || side.get(1).isEmpty();
-        Component text = Text.line(Text.GOLD, "Матч начался. ", Text.GRAY, "Темп: " + pricing.title.toLowerCase() + ", Армагеддон: " + arma.title.toLowerCase() + (bots ? ", соперник: " + Bot.LEVELS[level].title().toLowerCase() + " бот" : "") + ".");
+        Component text = Text.line(Text.GOLD, "Матч начался. ", Text.GRAY, "Карта: " + arena.map.title + ", темп: " + pricing.title.toLowerCase() + ", Армагеддон: " + arma.title.toLowerCase() + (bots ? ", соперник: " + Bot.LEVELS[level].title().toLowerCase() + " бот" : "") + ".");
         for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(text);
     }
 
     Match run(Game.Options o) {
+        o.track = arena.track;
+        o.mind = mind;
         match = new Match(arena, o);
         return match;
     }

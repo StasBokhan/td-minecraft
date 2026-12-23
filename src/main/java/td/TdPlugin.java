@@ -1,10 +1,15 @@
 package td;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import td.core.Tower;
 import td.map.Islands;
+import td.map.Realm;
 import td.map.TowerModel;
 import td.play.Commands;
 import td.play.Events;
@@ -14,25 +19,33 @@ import td.view.ArenaWorld;
 
 /** Точка входа: строит карту и включает игру. */
 public final class TdPlugin extends JavaPlugin {
+    /** Карты в порядке меню. */
+    private static final List<Supplier<Realm>> MAPS = List.of(Islands::build);
+
     private Lobby lobby;
 
     @Override
     public void onEnable() {
         try {
             long t = System.nanoTime();
-            Islands map = Islands.build();
-            lobby = new Lobby(this, new Arena(ArenaWorld.create(map), map));
+            List<CompletableFuture<Realm>> build = new ArrayList<>();
+            for (Supplier<Realm> r : MAPS) build.add(CompletableFuture.supplyAsync(r));
+            ArenaWorld.sweep();
+            List<Arena> arenas = new ArrayList<>();
+            for (CompletableFuture<Realm> r : build) {
+                Realm map = r.join();
+                arenas.add(new Arena(ArenaWorld.create(map), map));
+            }
+            lobby = new Lobby(this, arenas);
             int models = check();
-            getLogger().info("Карта построена за " + (System.nanoTime() - t) / 1_000_000 + " мс, башен проверено: " + models);
+            getLogger().info("Карт построено: " + arenas.size() + " за " + (System.nanoTime() - t) / 1_000_000 + " мс, башен проверено: " + models);
         } catch (Exception e) {
             getLogger().log(Level.SEVERE, "Игра не запустилась", e);
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
         getServer().getPluginManager().registerEvents(new Events(this, lobby), this);
-        Commands c = new Commands(lobby);
-        getCommand("td").setExecutor(c);
-        getCommand("td").setTabCompleter(c);
+        registerCommand("td", "Меню игры", new Commands(lobby));
         Bukkit.getScheduler().runTaskTimer(this, lobby::tick, 1, 1);
     }
 

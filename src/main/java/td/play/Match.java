@@ -27,7 +27,6 @@ import td.core.Ev;
 import td.core.Game;
 import td.core.Potion;
 import td.core.Tower;
-import td.map.Islands;
 import td.ui.BuildMenu;
 import td.ui.Items;
 import td.ui.Menu;
@@ -301,7 +300,8 @@ public final class Match {
         switch (phase) {
             case PLAY -> all(Text.bold("Бой!", Text.GOLD), Text.of("Собери волну в сундуке и отправь", Text.WHITE), Sound.EVENT_RAID_HORN);
             case ARMA -> {
-                arena.world.setTime(13200);
+                arena.world.setTime(arena.map.dusk);
+                arena.world.setStorm(arena.map.storm);
                 all(Text.bold("Армагеддон", Text.BAD), Text.of(game.arma.text, Text.WHITE), Sound.ENTITY_ENDER_DRAGON_GROWL);
             }
             case END -> end();
@@ -331,7 +331,7 @@ public final class Match {
     }
 
     private void firework(int team) {
-        Location l = new Location(arena.world, arena.map.worldX(team, Islands.GATE + Math.random() * 26), Islands.YARD + 30, Islands.LOBBY_Z - 12 + Math.random() * 24);
+        Location l = arena.of(team, arena.map.sky).add(Math.random() * 26 - 13, 0, Math.random() * 24 - 12);
         arena.world.spawn(l, Firework.class, f -> {
             f.setPersistent(false);
             FireworkMeta m = f.getFireworkMeta();
@@ -362,6 +362,7 @@ public final class Match {
         people.clear();
         huds.clear();
         show.clear();
-        arena.world.setTime(5200);
+        arena.world.setTime(arena.map.time);
+        arena.world.setStorm(false);
     }
 }

@@ -4,6 +4,7 @@ import com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -35,11 +36,12 @@ import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import td.core.Game;
-import td.map.Islands;
+import td.map.Realm;
 import td.ui.BazaarMenu;
 import td.ui.MatchMenu;
 import td.ui.Menu;
 import td.ui.TroopsMenu;
+import td.view.Arena;
 
 /** Что делает игрок: клики, выстрелы, вход и выход. Всё лишнее (ломать, бросать, получать урон) отключено. */
 public final class Events implements Listener {
@@ -69,7 +71,7 @@ public final class Events implements Listener {
     @EventHandler
     public void respawn(PlayerRespawnEvent e) {
         Session s = session(e.getPlayer());
-        e.setRespawnLocation(s == null ? lobby.arena.bridge() : lobby.arena.lookout(s.g.team));
+        e.setRespawnLocation(s == null ? lobby.arena().rest() : lobby.arena().lookout(s.g.team));
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -84,6 +86,11 @@ public final class Events implements Listener {
         if (held != Material.BOW) e.setCancelled(true);
         else e.setUseInteractedBlock(Event.Result.DENY); // стрелять можно, а щёлкать люками на башнях нет
         if (!right && !left) return;
+        if (right && e.getClickedBlock() != null && Tag.WOODEN_DOORS.isTagged(e.getClickedBlock().getType())) { // двери домов и башен открываются с чем угодно в руке
+            e.setUseInteractedBlock(Event.Result.ALLOW);
+            e.setUseItemInHand(Event.Result.DENY);
+            return;
+        }
         Session s = session(p);
         if (s == null) {
             if (held == Material.COMPASS) lobby.menu(p);
@@ -212,7 +219,7 @@ public final class Events implements Listener {
     /** Солнце и лава мобов не поджигают: на настройку «не гореть днём» зомби в 26.3 не смотрят. */
     @EventHandler
     public void combust(EntityCombustEvent e) {
-        if (e.getEntity().getWorld() == lobby.arena.world) e.setCancelled(true);
+        if (lobby.at(e.getEntity().getWorld()) != null) e.setCancelled(true);
     }
 
     @EventHandler
@@ -220,15 +227,17 @@ public final class Events implements Listener {
         e.setCancelled(true);
     }
 
-    /** Улетать далеко от островов незачем: там пусто. Кто упал с острова, возвращается наверх. */
+    /** Улетать далеко от карты незачем: там пусто. Кто упал вниз, возвращается. */
     @EventHandler(ignoreCancelled = true)
     public void move(PlayerMoveEvent e) {
         Location l = e.getTo();
-        if (l.getWorld() != lobby.arena.world || e.getPlayer().getGameMode() == org.bukkit.GameMode.CREATIVE) return;
-        double x = Math.max(-60, Math.min(Islands.AXIS * 2 + 60, l.getX())), z = Math.max(-60, Math.min(170, l.getZ())), y = Math.min(310, l.getY());
-        if (l.getY() < Islands.VOID) {
+        Arena a = lobby.at(l.getWorld());
+        if (a == null || e.getPlayer().getGameMode() == org.bukkit.GameMode.CREATIVE) return;
+        Realm m = a.map;
+        double x = Math.max(-60, Math.min(m.axis * 2 + 60, l.getX())), z = Math.max(m.north, Math.min(m.south, l.getZ())), y = Math.min(m.ceiling, l.getY());
+        if (l.getY() < m.floor) {
             Session s = session(e.getPlayer());
-            e.getPlayer().teleport(s == null ? lobby.arena.bridge() : lobby.arena.lookout(s.g.team));
+            e.getPlayer().teleport(s == null ? lobby.arena().rest() : lobby.arena().lookout(s.g.team));
         } else if (x != l.getX() || z != l.getZ() || y != l.getY()) e.setTo(new Location(l.getWorld(), x, y, z, l.getYaw(), l.getPitch()));
     }
 }

@@ -22,6 +22,7 @@ final class Castle {
     }
 
     void build() {
+        b.box(1, 1, -HALF - 1, DEEP + 1, 14, HALF + 1, "air"); // холм не должен торчать во дворе
         b.box(1, -5, -HALF - 1, DEEP + 1, -1, HALF + 1, BASE);
         b.box(2, 0, -HALF, DEEP, 0, HALF, YARD);
         walls();
@@ -31,6 +32,13 @@ final class Castle {
         turret(DEEP - 1, HALF - 1, 4.3, 17, 10);
         turret(10, -HALF, 2.6, 13, 7);
         turret(10, HALF, 2.6, 13, 7);
+        for (int z = -1; z <= 1; z += 2) {
+            stairs(3, 8 * z, 21);
+            stairs(DEEP - 1, (HALF - 1) * z, 17);
+            door(7, 8 * z, 1, 0);
+            b.box(4, 9, 12 * z, 4, 10, 12 * z, "air"); // выход на стену
+            door(DEEP - 4, (HALF - 4) * z, -1, -z);
+        }
         keep();
         gate();
         hall();
@@ -87,6 +95,23 @@ final class Castle {
         }
     }
 
+    /** Лестница внутри башни до самого верха, фонари и припасы. */
+    private void stairs(int cx, int cz, int h) {
+        for (int y = 1; y <= h; y++) b.set(cx + 2, y, cz - 2, "ladder[facing=west]");
+        for (int y : new int[] {7, 14}) b.set(cx, y, cz, "lantern[hanging=true]");
+        b.set(cx - 2, 1, cz + 2, "barrel[facing=up]");
+        b.set(cx - 2, 9, cz + 2, "barrel[facing=up]");
+        b.set(cx - 2, 1, cz - 2, "hay_block");
+        b.set(cx - 2, 9, cz - 2, "fletching_table");
+    }
+
+    /** Проём с дверью в стене башни. nx, nz: куда выходит. */
+    private void door(int x, int z, int nx, int nz) {
+        String f = nx > 0 ? "west" : nz > 0 ? "north" : nz < 0 ? "south" : "east";
+        for (int y = 1; y <= 2; y++) b.set(x, y, z, "spruce_door[facing=" + f + ",half=" + (y == 1 ? "lower" : "upper") + "]");
+        b.set(x, 3, z, "chiseled_stone_bricks");
+    }
+
     /** Ворота шириной с дорогу между двумя башнями, над ними герб и площадка стражей. */
     private void gate() {
         b.box(0, 8, -4, 5, 14, 4, WALL);
@@ -121,15 +146,17 @@ final class Castle {
         int x0 = 12, x1 = 22, z0 = -5, z1 = 5, top = 27;
         b.box(x0 - 1, 0, z0 - 1, x1 + 1, 2, z1 + 1, BASE);
         b.box(x0, 3, z0, x1, top, z1, WALL);
+        b.box(x0 + 1, 3, z0 + 1, x1 - 1, top - 1, z1 - 1, "air");
         for (int y = 3; y <= top; y++) for (int x : new int[] {x0, x1}) for (int z : new int[] {z0, z1}) b.set(x, y, z, "polished_deepslate");
         for (int y : new int[] {9, 16, 23}) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) if (x == x0 || x == x1 || z == z0 || z == z1) b.set(x, y, z, "polished_andesite");
         for (int y : new int[] {5, 12, 19}) for (int i = -3; i <= 3; i += 3) for (int k = 0; k < 3; k++) {
             String glass = i == 0 ? color + "_stained_glass" : "yellow_stained_glass";
-            window(x0, y + k, i, 1, 0, glass, k);
+            if (y > 5 || i != 0) window(x0, y + k, i, 1, 0, glass, k);
             window(x1, y + k, i, -1, 0, glass, k);
             window(17 + i, y + k, z0, 0, 1, glass, k);
             window(17 + i, y + k, z1, 0, -1, glass, k);
         }
+        rooms(x0 + 1, x1 - 1, z0 + 1, z1 - 1);
         // смотровая площадка с зубцами
         for (int x = x0 - 1; x <= x1 + 1; x++) for (int z = z0 - 1; z <= z1 + 1; z++) {
             boolean edge = x == x0 - 1 || x == x1 + 1 || z == z0 - 1 || z == z1 + 1;
@@ -162,19 +189,108 @@ final class Castle {
 
     private void window(int x, int y, int z, int ix, int iz, String glass, int k) {
         b.set(x, y, z, k == 2 ? "chiseled_stone_bricks" : glass);
-        if (k == 0) b.set(x + ix, y, z + iz, "shroomlight");
+        if (k == 0) b.set(x + ix, y, z + iz, "light[level=12]"); // ночью окна горят
+    }
+
+    /** Донжон внутри: тронный зал, библиотека, спальня и сокровищница под крышей. */
+    private void rooms(int x0, int x1, int z0, int z1) {
+        for (int y : new int[] {2, 9, 16, 23}) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) {
+            boolean rim = x == x0 || x == x1 || z == z0 || z == z1;
+            b.set(x, y, z, y == 2 ? rim ? "polished_deepslate" : (x + z & 1) == 0 ? "polished_andesite" : "stone_bricks" : rim ? "dark_oak_planks" : "spruce_planks");
+        }
+        int mx = (x0 + x1) / 2;
+        // крыльцо и вход
+        for (int z = -1; z <= 1; z++) {
+            b.set(x0 - 3, 1, z, "stone_brick_stairs[facing=east]");
+            b.set(x0 - 2, 2, z, "stone_brick_stairs[facing=east]");
+            for (int y = 3; y <= (z == 0 ? 6 : 5); y++) b.set(x0 - 1, y, z, "air");
+        }
+        for (int s = -1; s <= 1; s += 2) b.set(x0 - 2, 5, s * 2, "lantern");
+        for (int s = -1; s <= 1; s += 2) b.set(x0 - 2, 4, s * 2, "polished_deepslate_wall");
+        for (int s = -1; s <= 1; s += 2) b.set(x0 - 2, 3, s * 2, "polished_deepslate");
+        // тронный зал: дорожка, трон на возвышении, столбы и люстра
+        b.box(x0, 3, 0, x1 - 2, 3, 0, color + "_carpet");
+        b.box(x1 - 1, 3, -2, x1, 3, 2, "polished_blackstone");
+        b.set(x1 - 2, 3, 0, "polished_blackstone_stairs[facing=east]");
+        b.set(x1, 4, 0, "quartz_stairs[facing=east]");
+        b.set(x1, 5, 0, color + "_wool");
+        b.set(x1, 6, 0, "gold_block");
+        for (int s = -1; s <= 1; s += 2) {
+            b.set(x1, 4, s, "gold_block");
+            b.set(x1, 5, s, "lantern");
+            for (int x : new int[] {x0 + 2, x1 - 2}) {
+                for (int y = 3; y <= 8; y++) b.set(x, y, s * 3, y == 3 || y == 8 ? "polished_deepslate" : "polished_deepslate_wall");
+                b.set(x, 6, s * 2, color + "_wall_banner[facing=" + (s > 0 ? "north" : "south") + "]");
+            }
+            b.set(mx, 3, s * 4, "chest[facing=" + (s > 0 ? "north" : "south") + "]");
+        }
+        chandelier(mx, 8);
+        // библиотека
+        for (int x = x0; x <= x1; x++) for (int z : new int[] {z0, z1}) if (x % 4 != 1) b.box(x, 10, z, x, 12, z, "bookshelf");
+        b.box(mx - 1, 10, 0, mx + 1, 10, 0, "dark_oak_slab[type=top]");
+        for (int s = -1; s <= 1; s += 2) b.set(mx + s * 2, 10, 0, "dark_oak_stairs[facing=" + (s > 0 ? "east" : "west") + "]");
+        b.set(mx, 11, 0, "candle[candles=3,lit=true]");
+        b.set(x1 - 1, 10, 0, "lectern[facing=west]");
+        b.set(x1, 10, -2, "enchanting_table");
+        chandelier(mx, 15);
+        // спальня
+        b.box(mx - 2, 17, -2, mx + 2, 17, 2, color + "_carpet");
+        for (int s = 0; s <= 1; s++) {
+            b.set(x1, 17, s, color + "_bed[facing=east,part=head]");
+            b.set(x1 - 1, 17, s, color + "_bed[facing=east,part=foot]");
+        }
+        for (int s : new int[] {-1, 2}) {
+            b.set(x1, 17, s, "barrel[facing=up]");
+            b.set(x1, 18, s, "lantern");
+        }
+        for (int z = z0; z <= z0 + 2; z++) b.set(x1 - 3, 17, z, "bookshelf");
+        b.set(mx, 17, z1, "chest[facing=north]");
+        b.set(mx + 1, 17, z1, "loom[facing=north]");
+        chandelier(mx, 22);
+        // сокровищница
+        int[][] gold = {{0, 0, 2}, {1, 0, 1}, {0, 1, 1}, {-1, 0, 1}, {0, -1, 1}, {2, 0, 1}, {2, 1, 1}, {-1, 1, 0}, {-2, -1, 1}};
+        for (int[] g : gold) for (int k = 0; k < Math.max(1, g[2]); k++) b.set(mx + g[0], 24 + k, g[1], g[2] == 0 ? "raw_gold_block" : k == 1 ? "emerald_block" : "gold_block");
+        for (int s = -1; s <= 1; s += 2) {
+            b.set(mx + s * 3, 24, z1, "chest[facing=north]");
+            b.set(mx + s * 3, 24, 0, "lantern");
+        }
+        // лестница через все этажи до смотровой площадки
+        for (int y = 3; y <= 28; y++) b.set(x0, y, z0, "ladder[facing=east]");
+        b.set(x0, 29, z0, "air");
+    }
+
+    /** Люстра под потолком на высоте y. */
+    private void chandelier(int x, int y) {
+        b.set(x, y, 0, "iron_chain[axis=y]");
+        b.set(x, y - 1, 0, "dark_oak_fence");
+        for (int[] s : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            b.set(x + s[0], y - 1, s[1], "dark_oak_fence");
+            b.set(x + s[0], y - 2, s[1], "lantern[hanging=true]");
+        }
     }
 
     /** Большой зал с двускатной крышей вдоль северной стены. */
     private void hall() {
         int x0 = 11, x1 = 23, z0 = -12, z1 = -8;
         b.box(x0, 1, z0, x1, 6, z1, WALL);
+        b.box(x0 + 1, 0, z0 + 1, x1 - 1, 0, z1 - 1, "spruce_planks");
+        b.box(x0 + 1, 1, z0 + 1, x1 - 1, 6, z1 - 1, "air");
         for (int x = x0; x <= x1; x += 4) for (int y = 1; y <= 6; y++) b.set(x, y, z1, "dark_oak_log");
         for (int x = x0 + 2; x < x1; x += 4) {
             b.set(x, 3, z1, "yellow_stained_glass");
             b.set(x, 4, z1, "yellow_stained_glass");
-            b.set(x, 3, z1 - 1, "shroomlight");
+            b.set(x, 6, z1 - 2, "lantern[hanging=true]");
         }
+        for (int x = x0 + 4; x <= x1 - 3; x++) { // пиршественный стол
+            b.set(x, 1, -11, "dark_oak_stairs[facing=north]");
+            b.set(x, 1, -10, "dark_oak_slab[type=top]");
+            if (x % 3 == 0) b.set(x, 2, -10, x % 2 == 0 ? "candle[candles=3,lit=true]" : "cake");
+        }
+        b.set(x1 - 1, 1, -11, "smoker[facing=south,lit=true]");
+        b.set(x1 - 1, 1, -10, "cauldron");
+        b.set(x0 + 1, 1, -11, "barrel[facing=up]");
+        b.set(x0 + 1, 2, -11, "barrel[facing=south]");
+        b.set(x0 + 2, 1, -11, "barrel[facing=south]");
         for (int i = 0; i <= 3; i++) for (int x = x0 - 1; x <= x1 + 1; x++) {
             for (int z = z0 - 1 + i; z <= z1 + 1 - i; z++) b.set(x, 7 + i, z, roof.at(x, i, z));
         }

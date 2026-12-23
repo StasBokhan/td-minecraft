@@ -52,6 +52,8 @@ public final class Game {
         public Rules.Arma arma = Rules.Arma.RANDOM;
         public int seed = (int) System.nanoTime();
         public List<Seat> seats = new ArrayList<>();
+        /** Где бот «Кошмар» считает свои атаки. null: прямо в тике, так матч повторяется до мелочей. */
+        public java.util.concurrent.Executor mind;
     }
 
     /** Игрок или бот. */
@@ -72,6 +74,7 @@ public final class Game {
         public double gotExp, damage, castle, earned;
         public int kills, sent, built;
         Bot brain;
+        Nightmare mind;
 
         Gamer(int id, Seat s) {
             this.id = id;
@@ -92,7 +95,7 @@ public final class Game {
     }
 
     /** Моб на дороге. s: сколько блоков прошёл, side: сдвиг поперёк дороги. */
-    public static final class Unit {
+    public static final class Unit implements Cloneable {
         public final int id, team, owner, lv;
         public final Mob kind;
         public double hp, max, s, before, side;
@@ -110,6 +113,14 @@ public final class Game {
             this.kind = kind;
             this.lv = lv;
             this.owner = owner;
+        }
+
+        Unit copy() {
+            try {
+                return (Unit) clone();
+            } catch (CloneNotSupportedException e) {
+                throw new IllegalStateException(e);
+            }
         }
 
         public boolean boss() {
@@ -148,6 +159,17 @@ public final class Game {
 
         public Lv now() {
             return kind.at(lv, path);
+        }
+
+        Built copy() {
+            Built w = new Built(id, kind, spot, owner, spent);
+            w.lv = lv;
+            w.path = path;
+            w.charge = charge;
+            w.wait = wait;
+            w.cover = cover;
+            w.coverKey = coverKey;
+            return w;
         }
     }
 
@@ -563,7 +585,7 @@ public final class Game {
     }
 
     private void placed(Unit m, double s, double side) {
-        m.s = s;
+        m.s = s = Math.max(0, Math.min(track.length, s)); // слизень делится и у самых ворот: дальше дороги нет
         if (s != 0) m.before = s;
         m.side = side;
     }
@@ -1084,6 +1106,76 @@ public final class Game {
             T.mobs.add(m);
         }
         events.add(new Ev(Ev.Type.PHASE, 0));
+    }
+
+    // ---------- черновик ----------
+
+    /** Чем кончится воображаемая атака: урон замку, сколько опыта получит хозяин, сколько секунд она длилась. */
+    record Fate(double damage, double exp, double seconds, List<Unit> leaks) {}
+
+    /** Копия одной дороги, на которой бот проигрывает атаку в уме. Настоящий матч при этом не меняется. */
+    Game draft(int team, boolean mobs) {
+        Options q = new Options();
+        q.track = track;
+        q.pricing = o.pricing;
+        q.arma = o.arma;
+        q.seed = o.seed * 31 + t;
+        for (Seat s : o.seats) q.seats.add(new Seat(s.team, false, 0, s.name));
+        Game g = new Game(q);
+        g.t = t;
+        g.t0 = t0 < 0 ? t : t0;
+        g.phase = phase == Phase.ARMA ? Phase.ARMA : Phase.PLAY;
+        g.arma = arma;
+        g.ids = ids + 1_000_000;
+        Team A = teams[team], B = g.teams[team];
+        B.hp = A.hp;
+        B.version = A.version;
+        for (Built w : A.towers) B.towers.add(w.copy());
+        for (Mine m : A.mines) B.mines.add(new Mine(m.id, m.tower, m.owner, m.s, m.side, m.dmg, m.blast));
+        if (!mobs) return g;
+        for (Unit m : A.mobs) B.mobs.add(m.copy());
+        for (Spawn s : spawns) if (s.team == team) g.spawns.add(s);
+        for (Blow s : blows) if (s.team == team) g.blows.add(s);
+        return g;
+    }
+
+    /** Проигрывает на черновике волны waves, которые уходят одна за другой по откату. tough: во сколько раз они крепче настоящих. */
+    Fate play(int team, List<List<Mob>> waves, int[] level, int owner, double tough, double gap, double seconds) {
+        Team T = teams[team];
+        double all = 1e7;
+        T.hp = all;
+        List<Spawn> mine = new ArrayList<>();
+        for (int i = 0; i < waves.size(); i++) for (int j = 0; j < waves.get(i).size(); j++) {
+            Mob k = waves.get(i).get(j);
+            mine.add(new Spawn(t + 4 + Rules.ticks(gap * i) + j * Rules.SPAWN_GAP, team, k, Math.max(1, level[k.ordinal()]), owner));
+        }
+        spawns.addAll(mine);
+        int from = t, till = t + Rules.ticks(seconds);
+        double exp = players.get(owner).gotExp;
+        List<Unit> leaks = new ArrayList<>();
+        while (t < till && (!spawns.isEmpty() || !T.mobs.isEmpty())) {
+            t++;
+            if (phase == Phase.PLAY && t - t0 >= Rules.ticks(Rules.ARMAGEDDON)) phase = Phase.ARMA;
+            for (int i = 0; i < spawns.size(); i++) {
+                Spawn q = spawns.get(i);
+                if (q.at > t) continue;
+                Unit m = spawn(q.team, q.kind, q.lv, q.owner);
+                if (q.owner == owner) m.hp = m.max *= tough;
+                spawns.remove(i--);
+            }
+            if (!T.clouds.isEmpty()) stepClouds(T);
+            if (!T.mobs.isEmpty()) {
+                stepMobs(T);
+                front(T.mobs);
+            }
+            for (Unit m : T.mobs) if (m.s >= track.length && m.before < track.length) leaks.add(m.copy());
+            stepTowers(T);
+            stepMines(T);
+            stepBlows();
+            T.mobs.removeIf(m -> m.dead);
+            events.clear();
+        }
+        return new Fate(all - T.hp, players.get(owner).gotExp - exp, (t - from) / (double) Rules.TPS, leaks);
     }
 
     // ---------- тик ----------

@@ -12,12 +12,10 @@ import td.core.Track;
  * Карта «Острова»: две одинаковые цепочки парящих островов над облаками, замки в середине друг против друга.
  * Дорога первой команды лежит в мире как есть: x дороги = X мира, y дороги = Z мира. Вторая отражена относительно оси AXIS.
  */
-public final class Islands {
-    /** Ось симметрии по X, край ворот замка, высота его двора. Ниже VOID только пустота. */
-    public static final int AXIS = 130, GATE = 88, YARD = 220, VOID = 165;
-    /** Полуширина полотна и полотна вместе с бордюром. */
-    static final double ROAD = 2.5, CURB = 3.6;
-    private static final int X0 = -48, Z0 = -52, W = 2 * (AXIS - X0), D = 226, Y0 = 150, H = 138;
+public final class Islands extends Realm {
+    /** Ось симметрии по X, край ворот замка, высота его двора. */
+    private static final int AXIS = 130, GATE = 88, YARD = 220;
+    private static final int X0 = -48, Z0 = -52, D = 226;
 
     /** Остров: вид, участок дороги на нём, высота земли, выступы {x, z, радиус, холм}. */
     record Isle(Theme theme, double from, double to, int level, double[][] lobes) {}
@@ -29,27 +27,27 @@ public final class Islands {
         new Isle(Theme.DARK, 0, 30, 203, new double[][] {{-8, 14, 12, 0}, {4, 0, 7, 2}, {19, 0, 6, 2}, {7, 28, 7, 2}}),
         new Isle(Theme.CHERRY, 45, 153.5, 208, new double[][] {{70, 37, 14, 0}, {57, 33, 7, 0}, {57, -3, 7, 2}, {75, -4, 7, 1}, {102, 9, 9, 2}, {112, 38, 6, 1}, {103, 65, 8, 2}}),
         new Isle(Theme.SNOW, 168.5, 214.5, 213, new double[][] {{29, 44, 9, 1}, {12, 48, 8, 3}, {-2, 58, 7, 4}, {40, 71, 6, 0}}),
-        new Isle(Theme.AUTUMN, 230.5, 267.5, 215, new double[][] {{27, 91, 8, 0}, {-5, 106, 8, 3}, {3, 115, 8, 2}, {21, 118, 8, 1}, {35, 116, 6, 1}}),
-        new Isle(Theme.CASTLE, 283.5, 320, 220, new double[][] {{101, 104, 19, 0}, {99, 105, 19, 0}, {62, 91, 8, 1}, {76, 88, 7, 1}, {58, 117, 7, 1}, {73, 120, 9, 1}}),
+        new Isle(Theme.AUTUMN, 230.5, 267.5, 215, new double[][] {{27, 90, 9, 0}, {-8, 107, 10, 0}, {3, 115, 8, 2}, {21, 118, 8, 1}, {35, 116, 8, 0}}),
+        new Isle(Theme.CASTLE, 283.5, 320, 220, new double[][] {{101, 104, 19, 0}, {99, 105, 19, 0}, {60, 89, 9, 0}, {76, 88, 7, 1}, {60, 120, 9, 0}, {73, 120, 10, 0}}),
     };
     static final Span[] SPANS = {
         new Span(30, 45, 203, 208, 0.5), new Span(153.5, 168.5, 208, 213, 1.2), new Span(214.5, 230.5, 213, 215, 0.8), new Span(267.5, 283.5, 215, 220, 1),
     };
 
-    public final Track track = Track.ISLANDS;
-    public final Voxels v = new Voxels(X0, Y0, Z0, W, H, D);
     final Noise big = new Noise(5), rough = new Noise(131), patch = new Noise(17), teeth = new Noise(77);
-    private final int w = AXIS - X0;
-    /** Для каждого столбца половины карты: расстояние до дороги, место на ней, расстояние до ближайшей клетки. */
-    private final float[] far = new float[w * D], along = new float[w * D], gap = new float[w * D];
     /** Остров под столбцом (0 = пусто), расстояние вглубь от берега, верх и низ земли, клетка + 1. */
     private final byte[] isle = new byte[w * D];
     private final float[] deep = new float[w * D];
     private final short[] top = new short[w * D], low = new short[w * D];
-    private final int[] spotAt = new int[w * D];
 
     private Islands() {
-        measure();
+        super("islands", "Острова", "Парящие острова над облаками: череп-портал, сакура, снег, осень и замок у мирового древа", "cherry_sapling", Track.ISLANDS, AXIS, X0, 150, Z0, 138, D);
+        floor = 165;
+        look = new Point(GATE - 2, YARD + 27, LOBBY_Z - 4, 134, 29);
+        rest = new Point(AXIS, YARD + 1, LOBBY_Z + 3, 180, -6);
+        sky = new Point(GATE + 13, YARD + 30, LOBBY_Z, 0, 0);
+        guards = new Point[] {new Point(GATE + 1.6, YARD + 16, LOBBY_Z - 2.5, 90, 10), new Point(GATE + 1.6, YARD + 16, LOBBY_Z + 3.5, 90, 10)};
+        for (int i = 0; i < home.length; i++) home[i] = isle(track.nearest(track.spots.get(i).cx(), track.spots.get(i).cy())[0]);
         for (int i = 0; i < ISLES.length; i++) shape(i);
     }
 
@@ -61,41 +59,26 @@ public final class Islands {
         return m;
     }
 
-    // ---------- перевод координат карты в мир ----------
-
-    public double worldX(int team, double x) {
-        return team == 0 ? x : AXIS * 2 - x;
+    @Override
+    public List<String> biomes() {
+        return List.of("pale_garden", "cherry_grove", "snowy_slopes", "wooded_badlands", "flower_forest", "meadow");
     }
 
-    public Brush brush(int team) {
-        return team == 0 ? v : v.mirror(AXIS * 2);
-    }
-
-    /** Угол клетки в мире: наименьшие X и Z. */
-    public int[] corner(int team, Track.Spot s) {
-        return new int[] {team == 0 ? s.x() : AXIS * 2 - s.x() - s.size(), s.y()};
-    }
-
-    /** Биом нужен для цвета травы, воды и неба. */
+    @Override
     public String biome(int x, int z) {
         if (Math.hypot(x - AXIS, z - 22) < 24) return "flower_forest";
         int c = cell(x < AXIS ? x : AXIS * 2 - 1 - x, z);
         return c < 0 ? "meadow" : isle[c] > 0 ? ISLES[isle[c] - 1].theme.biome : far[c] < 30 ? ISLES[isle(along[c])].theme.biome : "meadow";
     }
 
-    /** Клетка под столбцом мира на стороне команды, или -1. */
-    public int spotAt(int team, int x, int z) {
-        int i = cell(team == 0 ? x : AXIS * 2 - 1 - x, z);
-        return i < 0 ? -1 : spotAt[i] - 1;
-    }
-
-    /** Верхний блок земли под клеткой. */
+    @Override
     public int spotY(int spot) {
         return ISLES[home[spot]].level;
     }
 
-    /** Высота верхнего блока дороги на расстоянии s от портала. На мостах плавно меняется. */
-    public static double roadY(double s) {
+    /** На мостах высота плавно меняется. */
+    @Override
+    public double roadY(double s) {
         for (Span q : SPANS) if (s > q.from && s < q.to) {
             double t = (s - q.from) / (q.to - q.from);
             return mix(q.a, q.b, t) + q.arch * Math.sin(Math.PI * t);
@@ -109,33 +92,10 @@ public final class Islands {
         return i;
     }
 
-    private int cell(int x, int z) {
-        return x < X0 || x >= AXIS || z < Z0 || z >= Z0 + D ? -1 : (z - Z0) * w + x - X0;
-    }
-
     // ---------- форма ----------
 
     /** На каком острове каждая клетка. */
     private final int[] home = new int[track.spots.size()];
-
-    private void measure() {
-        for (int i = 0; i < home.length; i++) home[i] = isle(track.nearest(track.spots.get(i).cx(), track.spots.get(i).cy())[0]);
-        for (int z = Z0; z < Z0 + D; z++) for (int x = X0; x < AXIS; x++) {
-            int c = cell(x, z);
-            double[] q = track.nearest(x + 0.5, z + 0.5);
-            far[c] = (float) q[1];
-            along[c] = (float) q[0];
-            double g = 1e9;
-            for (int i = 0; i < track.spots.size(); i++) {
-                Track.Spot s = track.spots.get(i);
-                double dx = Math.max(Math.max(s.x() - x - 0.5, x + 0.5 - s.x() - s.size()), 0), dz = Math.max(Math.max(s.y() - z - 0.5, z + 0.5 - s.y() - s.size()), 0);
-                double d = Math.hypot(dx, dz);
-                if (d < g) g = d;
-                if (d == 0 && x >= s.x() && z >= s.y() && x < s.x() + s.size() && z < s.y() + s.size()) spotAt[c] = i + 1;
-            }
-            gap[c] = (float) g;
-        }
-    }
 
     /** Мягкий минимум: выступы сливаются без углов. */
     private static double melt(double a, double b) {
@@ -187,7 +147,7 @@ public final class Islands {
         Brush b = brush(team);
         land(b);
         pave(b);
-        for (int i = 0; i < track.spots.size(); i++) pad(b, track.spots.get(i), spotY(i));
+        for (int i = 0; i < track.spots.size(); i++) pad(b, track.spots.get(i), spotY(i), "polished_deepslate", "chiseled_stone_bricks", "polished_andesite", "stone_bricks");
         new Castle(b.shift(GATE, YARD, 104), team == 0 ? "blue" : "red").build();
         dress(b, new Scenery(b, team == 0 ? "blue" : "red"));
         clear(b);
@@ -206,17 +166,8 @@ public final class Islands {
         return c >= 0 && isle[c] > 0 && far[c] > CURB + margin && gap[c] > margin && deep[c] > margin * 0.6 && !used[c];
     }
 
-    private void use(int x, int z, double r) {
-        for (int dz = (int) -r; dz <= r; dz++) for (int dx = (int) -r; dx <= r; dx++) if (Math.hypot(dx, dz) <= r) {
-            int c = cell(x + dx, z + dz);
-            if (c >= 0) used[c] = true;
-        }
-    }
-
-    private final boolean[] used = new boolean[w * D];
-
     private void dress(Brush b, Scenery s) {
-        java.util.Arrays.fill(used, false);
+        unuse();
         // тёмный остров
         s.skull(4, 203, 14);
         use(-8, 14, 13);
@@ -235,10 +186,10 @@ public final class Islands {
         use(74, 38, 4);
         s.pagoda(102, ground(102, 8), 8);
         use(102, 8, 7);
-        s.torii(64, 208, 45, false);
+        s.torii(66, ground(66, 26), 26, false);
+        use(66, 26, 4);
         // снежный остров
-        s.cabin(29, ground(29, 43), 43);
-        use(29, 43, 7);
+        home(b, House.CABIN, 24, 39, 9, 8, 1, 0, 545).side().build();
         s.spikes(11, ground(11, 47) - 1, 47, 9, 5, 15, Scenery.ICE, 541);
         s.spikes(-2, ground(-2, 58) - 1, 58, 6, 4, 11, Scenery.ICE, 542);
         use(11, 47, 6);
@@ -246,19 +197,18 @@ public final class Islands {
         use(40, 71, 6);
         s.snowman(21, ground(21, 45), 45);
         // осенний остров
-        s.windmill(-4, ground(-4, 106), 106);
-        use(-4, 106, 8);
+        s.windmill(-8, 215, 107);
+        use(-8, 107, 8);
+        useBox(-18, 98, 2, 101);
         s.field(6, 215, 113, 14, 9);
         use(13, 117, 9);
-        s.ruin(27, 215, 91, 4);
-        use(27, 91, 5);
+        s.pavilion(27, 215, 86);
+        use(27, 86, 7);
+        home(b, House.BARN, 32, 114, 7, 8, 1, 2, 549).steep().build();
         // остров замка
-        s.cottage(73, ground(73, 120), 120, "dark_oak", "spruce", 561);
-        use(73, 120, 6);
-        s.cottage(59, ground(59, 117), 117, "brick", "oak", 562);
-        use(59, 117, 6);
-        s.cottage(62, ground(62, 90), 90, "deepslate_tile", "dark_oak", 563);
-        use(62, 90, 6);
+        home(b, House.TOWN[2], 69, 116, 9, 7, 2, 2, 561).side().build();
+        home(b, House.TOWN[0], 57, 118, 7, 6, 1, 2, 562).build();
+        home(b, House.TOWN[1], 57, 85, 7, 8, 2, 0, 563).jetty().steep().build();
         use(100, 104, 21);
         s.balloon(-26, 246, 62, 7);
         s.balloon(46, 252, 132, 6);
@@ -268,10 +218,18 @@ public final class Islands {
         snow(b);
     }
 
+    /** Дом на острове: земля берётся под его серединой, место вокруг занимается. */
+    private House home(Brush b, House.Look k, int x, int z, int w, int d, int floors, int turn, int salt) {
+        boolean across = turn % 2 == 1;
+        int fx = across ? d : w, fz = across ? w : d;
+        useBox(x - 2, z - 2, x + fx + 1, z + fz + 1);
+        return house(b, k, x, ground(x + fx / 2, z + fz / 2), z, w, d, floors, turn, salt);
+    }
+
     // ---------- середина карты ----------
 
     /** Где стоят до матча: круглая площадка посреди моста между замками. */
-    public static final int LOBBY_Z = 104, LOBBY_Y = YARD;
+    private static final int LOBBY_Z = 104, LOBBY_Y = YARD;
 
     /** Мировое древо на своём острове, мост между замками и камни, парящие вокруг. */
     private void middle() {
@@ -571,15 +529,6 @@ public final class Islands {
                 b.set(x, y + tall + 1, z, "polished_deepslate_slab");
                 b.fill(x, y + 4, z + (p[3] >= 0 ? side : -side), color + "_wall_banner[facing=" + ((p[3] >= 0 ? side : -side) > 0 ? "south" : "north") + "]");
             }
-        }
-    }
-
-    /** Площадка под башню. */
-    private void pad(Brush b, Track.Spot s, int y) {
-        int n = s.size();
-        for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) {
-            boolean corner = (x == 0 || x == n - 1) && (z == 0 || z == n - 1), mid = x == n / 2 && z == n / 2, ring = x == 0 || z == 0 || x == n - 1 || z == n - 1;
-            b.set(s.x() + x, y, s.y() + z, corner ? "polished_deepslate" : mid ? "chiseled_stone_bricks" : ring ? "polished_andesite" : "stone_bricks");
         }
     }
 }

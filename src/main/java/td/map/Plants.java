@@ -4,9 +4,9 @@ package td.map;
 final class Plants {
     private Plants() {}
 
-    /** Листва без листьев: осенние кроны из шерсти и терракоты. */
-    static final Mix ORANGE = new Mix(301, "orange_wool", 6, "orange_terracotta", 3, "honeycomb_block", 1), RED = new Mix(302, "red_wool", 5, "red_terracotta", 3, "red_concrete", 1.4),
-        YELLOW = new Mix(303, "yellow_wool", 6, "yellow_terracotta", 3, "honeycomb_block", 1.4), WART = new Mix(304, "nether_wart_block", 9, "shroomlight", 1),
+    /** Осенние кроны: каждая своего тёплого цвета с редкими листьями соседнего. */
+    static final Mix ORANGE = new Mix(301, "orange_poplar_leaves[persistent=true]", 8, "yellow_poplar_leaves[persistent=true]", 1), RED = new Mix(302, "red_poplar_leaves[persistent=true]", 8, "orange_poplar_leaves[persistent=true]", 1.2),
+        YELLOW = new Mix(303, "yellow_poplar_leaves[persistent=true]", 8, "orange_poplar_leaves[persistent=true]", 0.8), WART = new Mix(304, "nether_wart_block", 9, "shroomlight", 1),
         CROWN = new Mix(305, "oak_leaves[persistent=true]", 7, "azalea_leaves[persistent=true]", 3, "flowering_azalea_leaves[persistent=true]", 1.6);
 
     private static double r(int x, int y, int z, int s) {
@@ -99,7 +99,7 @@ final class Plants {
     static void maple(Brush b, int x, int y, int z, int salt) {
         Mix crown = r(x, 6, z, 330) < 0.4 ? ORANGE : r(x, 6, z, 330) < 0.72 ? RED : YELLOW;
         int h = 5 + (int) (r(x, 1, z, salt) * 4);
-        for (int i = 0; i < h; i++) b.set(x, y + i, z, "dark_oak_log");
+        for (int i = 0; i < h; i++) b.set(x, y + i, z, "poplar_log");
         ball(b, x + 0.5, y + h + 0.4, z + 0.5, 3 + r(x, 2, z, salt) * 0.7, 2.7, crown, salt + 1);
         ball(b, x + 0.5 + (r(x, 4, z, salt) - 0.5) * 3, y + h + 2, z + 0.5 + (r(x, 5, z, salt) - 0.5) * 3, 2.2, 1.9, crown, salt + 2);
     }

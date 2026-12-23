@@ -1,14 +1,19 @@
 package td.view;
 
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
+import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
 import org.bukkit.GameRules;
@@ -22,18 +27,22 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
-import td.map.Islands;
+import td.map.Realm;
 import td.map.Voxels;
 
-/** Мир арены. Каждый запуск сервера строится заново из кода, поэтому сломать его нельзя. */
+/** Миры карт. Каждый запуск сервера строятся заново из кода, поэтому сломать их нельзя. */
 public final class ArenaWorld {
     private ArenaWorld() {}
 
-    public static World create(Islands map) throws IOException {
-        NamespacedKey key = new NamespacedKey("td", "arena");
-        Path old = Bukkit.getServer().getLevelDirectory().resolve("dimensions").resolve("td").resolve("arena");
+    /** Удаляет миры прошлого запуска: все они в папке dimensions/td, и создаёт их только этот плагин. */
+    public static void sweep() throws IOException {
+        Path old = Bukkit.getServer().getLevelDirectory().resolve("dimensions").resolve("td");
         if (Files.isDirectory(old)) wipe(old);
-        reach("td:arena");
+    }
+
+    public static World create(Realm map) throws IOException {
+        NamespacedKey key = new NamespacedKey("td", map.id);
+        reach("td:" + map.id);
         World w = new WorldCreator(key).generator(new Painter(map)).generateStructures(false).createWorld();
         if (w == null) throw new IOException("Мир арены не создался");
         w.setAutoSave(false);
@@ -57,7 +66,7 @@ public final class ArenaWorld {
         w.setGameRule(GameRules.LOCATOR_BAR, false);
         w.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
         w.setGameRule(GameRules.KEEP_INVENTORY, true);
-        w.setTime(5200);
+        w.setTime(map.time);
         w.setStorm(false);
         return w;
     }
@@ -86,16 +95,21 @@ public final class ArenaWorld {
         });
     }
 
-    private static final Map<String, Biome> BIOMES = Map.of("pale_garden", Biome.PALE_GARDEN, "cherry_grove", Biome.CHERRY_GROVE, "snowy_slopes", Biome.SNOWY_SLOPES, "wooded_badlands", Biome.WOODED_BADLANDS,
-        "flower_forest", Biome.FLOWER_FOREST, "meadow", Biome.MEADOW);
+    private static final Map<String, Biome> BIOMES = new ConcurrentHashMap<>();
 
-    /** Переносит куб блоков в чанки. */
+    /** Биом по имени. Свои биомы карт начинаются с "td:", они приезжают вместе с плагином. */
+    private static Biome biome(String name) {
+        return BIOMES.computeIfAbsent(name, k -> RegistryAccess.registryAccess().getRegistry(RegistryKey.BIOME).getOrThrow(Key.key(k)));
+    }
+
+    /** Переносит куб блоков в чанки, а за его краем спрашивает карту. */
     private static final class Painter extends ChunkGenerator {
-        private final Islands map;
+        private final Realm map;
         private final Voxels v;
         private final BlockData[] data;
+        private final Map<String, BlockData> other = new ConcurrentHashMap<>();
 
-        Painter(Islands map) {
+        Painter(Realm map) {
             this.map = map;
             v = map.v;
             data = v.palette().stream().map(b -> Bukkit.createBlockData("minecraft:" + b)).toArray(BlockData[]::new);
@@ -104,8 +118,11 @@ public final class ArenaWorld {
         @Override
         public void generateNoise(WorldInfo info, Random random, int cx, int cz, ChunkData chunk) {
             for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
-                int wx = cx * 16 + x, wz = cz * 16 + z;
-                if (!v.inside(wx, v.y0, wz)) continue;
+                int wx = cx * 16 + x, wz = cz * 16 + z, px = x, pz = z;
+                if (!v.inside(wx, v.y0, wz)) {
+                    map.beyond(wx, wz, (from, to, block) -> chunk.setRegion(px, from, pz, px + 1, to + 1, pz + 1, other.computeIfAbsent(block, b -> Bukkit.createBlockData("minecraft:" + b))));
+                    continue;
+                }
                 for (int y = v.y0; y < v.y0 + v.h; y++) {
                     int id = v.id(wx, y, wz);
                     if (id != 0) chunk.setBlock(x, y, z, data[id]);
@@ -115,22 +132,24 @@ public final class ArenaWorld {
 
         @Override
         public BiomeProvider getDefaultBiomeProvider(WorldInfo info) {
+            List<Biome> all = new ArrayList<>();
+            for (String b : map.biomes()) all.add(biome(b));
             return new BiomeProvider() {
                 @Override
                 public Biome getBiome(WorldInfo w, int x, int y, int z) {
-                    return BIOMES.get(map.biome(x, z));
+                    return biome(map.biome(x, z));
                 }
 
                 @Override
                 public List<Biome> getBiomes(WorldInfo w) {
-                    return List.copyOf(BIOMES.values());
+                    return all;
                 }
             };
         }
 
         @Override
         public Location getFixedSpawnLocation(World world, Random random) {
-            return new Location(world, Islands.AXIS, Islands.LOBBY_Y + 1, Islands.LOBBY_Z + 3, 180, 0);
+            return new Location(world, map.rest.x(), map.rest.y(), map.rest.z(), (float) map.rest.yaw(), 0);
         }
     }
 }

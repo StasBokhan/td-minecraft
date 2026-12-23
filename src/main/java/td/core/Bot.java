@@ -24,6 +24,7 @@ public final class Bot {
         new Level("Лёгкий", "Думает медленно и реже шлёт войска", 5, 0.55, 0.45, 0.6, 320, 0.55, 28),
         new Level("Средний", "Растит шахту, готовит раши, следит за твоей армией", 2.5, 1, 0.6, 0.3, 210, 0.45, 5),
         new Level("Сложный", "Ищет дыру в твоей обороне и бьёт туда", 1, 1.45, 0.75, 0, 110, 0.35, 0),
+        new Level("Кошмар", "Проигрывает каждую атаку в уме и бьёт, только когда уверен. Денег лишних не получает", 0.5, 1, 0.95, 0, 60, 0.3, 0),
     };
 
     private static final String[] SKELETON_PLAN = {"SPIDER1", "gm1", "gm2", "SKELETON1", "p:SPEED", "SKELETON4", "gm3", "p:INFERNO", "gm4", "BLAZE2", "WITCH2", "BLAZE4", "gm5", "p:HEAL", "WITCH4", "SLIME3", "p:METEOR", "SLIME5", "BLAZE5", "SKELETON5", "GIANT2", "CREEPER1", "GIANT4", "CREEPER5", "GIANT5"};
@@ -31,7 +32,7 @@ public final class Bot {
     private static final String[] PIGMAN_PLAN = {"SPIDER1", "gm1", "PIGMAN1", "gm2", "PIGMAN3", "p:SPEED", "gm3", "p:INFERNO", "SKELETON1", "gm4", "SKELETON4", "BLAZE3", "WITCH3", "gm5", "p:HEAL", "SLIME4", "p:METEOR", "BLAZE5", "SLIME5", "GIANT2", "WITCH5", "SKELETON5", "GIANT5"};
 
     /** Во столько раз башни на деле бьют сильнее расчёта: подобрано прогоном матчей. */
-    private static final double FACT = 1.1;
+    static final double FACT = 1.1;
 
     private static final class Rush {
         Mob kind;
@@ -53,6 +54,11 @@ public final class Bot {
     }
 
     static void think(Game S, Game.Gamer p) {
+        if (p.level == 3) {
+            if (p.mind == null) p.mind = new Nightmare(S, p);
+            p.mind.think();
+            return;
+        }
         Bot b = p.brain;
         if (b == null) b = p.brain = new Bot(S);
         if (S.t < b.next) return;
@@ -85,7 +91,7 @@ public final class Bot {
     }
 
     /** Урон в секунду по всей волне из n мобов, пока она в радиусе башни. */
-    private static double waveDps(Tower k, Lv c, Mob m, int lv, double n) {
+    static double waveDps(Tower k, Lv c, Mob m, int lv, double n) {
         if (!m.can(lv, c.mines > 0 ? Tag.MINE : k.tag)) return 0;
         if (m.fly && !(k.air || c.air)) return 0;
         double d = c.dmg, r = c.period;
@@ -105,9 +111,9 @@ public final class Bot {
     }
 
     /** Полная прокачка башни по ветке и её суммарная цена. */
-    private record Final(Lv lv, double cost, int path) {}
+    record Final(Lv lv, double cost, int path) {}
 
-    private static final EnumMap<Tower, List<Final>> FINALS = new EnumMap<>(Tower.class);
+    static final EnumMap<Tower, List<Final>> FINALS = new EnumMap<>(Tower.class);
 
     static {
         for (Tower k : Tower.values()) {
@@ -119,9 +125,9 @@ public final class Bot {
     }
 
     /** Что можно купить: новая башня или улучшение. */
-    private record Offer(Game.Built w, Tower kind, int spot, Lv lv, int path) {}
+    record Offer(Game.Built w, Tower kind, int spot, Lv lv, int path) {}
 
-    private static List<Final> goals(Offer a) {
+    static List<Final> goals(Offer a) {
         List<Final> l = new ArrayList<>();
         l.add(new Final(a.lv, a.lv.cost, a.path));
         if (a.w == null) {
@@ -145,7 +151,7 @@ public final class Bot {
     }
 
     /** Дорога глазами бота: где лёд, где оглушение, где уже есть огонь. */
-    private static final class Lane {
+    static final class Lane {
         final int n;
         final boolean[] ice;
         final float[] quake, mage;
@@ -203,14 +209,14 @@ public final class Bot {
         }
     }
 
-    private static double total(float[] d, float[] t) {
+    static double total(float[] d, float[] t) {
         double s = 0;
         for (int i = 0; i < d.length; i++) s += (double) d[i] * t[i];
         return s;
     }
 
     /** Чего бояться: вид моба, уровень, сколько их, общее здоровье. */
-    private static final class Threat {
+    static final class Threat {
         final Mob k;
         int lv, seen;
         double n, health, from = 1e9, dealt, gap;
@@ -355,7 +361,7 @@ public final class Bot {
     }
 
     /** Сколько урона прибавит покупка против этой волны. */
-    private static double value(Tower k, Lv c, byte[] v, byte[] old, Lv oc, Threat q, Lane Ln) {
+    static double value(Tower k, Lv c, byte[] v, byte[] old, Lv oc, Threat q, Lane Ln) {
         int bit = q.k.fly ? 1 : 2, N = Ln.n;
         double g = 0;
         if (k == Tower.ICE) {
@@ -427,11 +433,11 @@ public final class Bot {
 
     // ---------- атака ----------
 
-    private static int price(Game.Gamer p, Mob k) {
+    static int price(Game.Gamer p, Mob k) {
         return k.cost[p.level(k) - 1];
     }
 
-    private static List<Mob> of(int n, Mob k) {
+    static List<Mob> of(int n, Mob k) {
         return new ArrayList<>(Collections.nCopies(n, k));
     }
 

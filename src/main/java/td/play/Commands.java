@@ -1,25 +1,27 @@
 package td.play;
 
+import io.papermc.paper.command.brigadier.BasicCommand;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
+import td.core.Bot;
 import td.core.Game;
 import td.core.Mob;
 import td.core.Potion;
 import td.core.Rules;
 import td.core.Tower;
+import td.view.Arena;
 import td.view.Text;
 
 /** /td открывает меню. Остальное для ведущего и для автоматической проверки. */
-public final class Commands implements CommandExecutor, TabCompleter {
+public final class Commands implements BasicCommand {
     private final Lobby lobby;
 
     public Commands(Lobby lobby) {
@@ -27,17 +29,18 @@ public final class Commands implements CommandExecutor, TabCompleter {
     }
 
     @Override
-    public boolean onCommand(CommandSender who, Command c, String label, String[] a) {
+    public void execute(CommandSourceStack from, String[] a) {
+        CommandSender who = from.getSender();
         if (a.length == 0) {
             if (who instanceof Player p) {
                 if (lobby.match() == null) lobby.menu(p);
                 else p.sendMessage(Text.of("Матч уже идёт. Закончить его раньше можно часами в последней ячейке.", Text.GRAY));
             }
-            return true;
+            return;
         }
         if (!who.hasPermission("td.admin")) {
             who.sendMessage(Text.of("Эта команда только для ведущего сервера.", Text.BAD));
-            return true;
+            return;
         }
         try {
             String r = admin(who, a);
@@ -46,7 +49,6 @@ public final class Commands implements CommandExecutor, TabCompleter {
             who.sendMessage(Text.of("Не получилось: " + e.getMessage(), Text.BAD));
             if (Boolean.getBoolean("td.test")) throw e;
         }
-        return true;
     }
 
     private String admin(CommandSender who, String[] a) {
@@ -70,6 +72,17 @@ public final class Commands implements CommandExecutor, TabCompleter {
                 lobby.stop();
                 lobby.run(o);
                 return "Боты начали";
+            }
+            case "map" -> { // map medieval: перейти на карту
+                for (Arena q : lobby.arenas) if (q.map.id.equals(a[1])) {
+                    lobby.choose(q, (Player) who);
+                    return null;
+                }
+                return "Такой карты нет";
+            }
+            case "level" -> {
+                lobby.level = Integer.parseInt(a[1]);
+                return "Бот: " + Bot.LEVELS[lobby.level].title();
             }
             case "expect" -> {
                 if (Boolean.getBoolean("td.test")) return expect((Player) who, a);
@@ -140,6 +153,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
         Session s = m == null ? null : m.of(p);
         double v = switch (a[1]) {
             case "match" -> m == null ? 0 : 1;
+            case "map" -> lobby.arenas.indexOf(lobby.at(p.getWorld()));
             case "people" -> m == null ? 0 : m.people();
             case "team" -> lobby.team(p);
             case "winner" -> m.game.winner;
@@ -163,10 +177,10 @@ public final class Commands implements CommandExecutor, TabCompleter {
     }
 
     @Override
-    public List<String> onTabComplete(CommandSender who, Command c, String label, String[] a) {
-        if (a.length != 1 || !who.hasPermission("td.admin")) return List.of();
-        List<String> l = new ArrayList<>(List.of("start", "stop", "duel", "money", "skip", "ready", "build", "send", "potion"));
-        l.removeIf(s -> !s.startsWith(a[0]));
+    public Collection<String> suggest(CommandSourceStack from, String[] a) {
+        if (a.length > 1 || !from.getSender().hasPermission("td.admin")) return List.of();
+        List<String> l = new ArrayList<>(List.of("start", "stop", "duel", "map", "level", "money", "skip", "ready", "build", "send", "potion"));
+        if (a.length == 1) l.removeIf(s -> !s.startsWith(a[0]));
         return l;
     }
 }

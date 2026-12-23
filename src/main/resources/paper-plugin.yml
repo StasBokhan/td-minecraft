@@ -1,13 +1,10 @@
 name: TowerDefence
 version: '${version}'
 main: td.TdPlugin
+bootstrapper: td.Boot
 api-version: '26.3'
 description: Замок на замок. Tower Defence по мотивам режима CubeCraft
 author: StasBokhan
-commands:
-  td:
-    description: Меню игры
-    usage: /td
 permissions:
   td.admin:
     description: Команды ведущего и проверки

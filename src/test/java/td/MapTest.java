@@ -22,9 +22,9 @@ class MapTest {
     /** Мобы идут по твёрдой дороге шириной не меньше пяти блоков, над головой свободно. */
     @Test
     void roadIsWideAndClear() {
-        double before = Islands.roadY(0);
+        double before = map.roadY(0);
         for (double s = 0; s <= map.track.length; s += 0.5) {
-            double y = Islands.roadY(s);
+            double y = map.roadY(s);
             assertTrue(Math.abs(y - before) < 0.45, "Ступенька на дороге на " + s);
             before = y;
             for (int team = 0; team < 2; team++) for (double q = -1.9; q <= 1.9; q += 0.38) {
@@ -66,8 +66,8 @@ class MapTest {
 
     @Test
     void sidesAreMirrored() {
-        for (int z = -20; z < 140; z += 3) for (int x = -40; x < Islands.AXIS - 30; x += 3) for (int y = 180; y < 250; y += 2) {
-            String a = Blocks.mirror(map.v.get(x, y, z)).replace("blue", "#").replace("red", "#"), b = Blocks.mirror(Blocks.mirror(map.v.get(Islands.AXIS * 2 - 1 - x, y, z))).replace("blue", "#").replace("red", "#");
+        for (int z = -20; z < 140; z += 3) for (int x = -40; x < map.axis - 30; x += 3) for (int y = 180; y < 250; y += 2) {
+            String a = Blocks.mirror(map.v.get(x, y, z)).replace("blue", "#").replace("red", "#"), b = Blocks.mirror(Blocks.mirror(map.v.get(map.axis * 2 - 1 - x, y, z))).replace("blue", "#").replace("red", "#");
             assertEquals(a, b, "Стороны разные в " + x + " " + y + " " + z);
         }
         assertEquals("oak_stairs[facing=west,shape=outer_right]", Blocks.mirror("oak_stairs[facing=east,shape=outer_left]"));
