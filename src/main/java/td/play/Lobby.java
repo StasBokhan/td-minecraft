@@ -22,6 +22,7 @@ import td.core.Rules;
 import td.ui.Items;
 import td.ui.Menu;
 import td.ui.StartMenu;
+import td.view.Ambience;
 import td.view.Arena;
 import td.view.Text;
 
@@ -31,6 +32,8 @@ public final class Lobby {
     /** Все карты по порядку меню и та, на которой сейчас играют или ждут. */
     public final List<Arena> arenas;
     private Arena arena;
+    /** Рыбы, машины и дракон на текущей карте. */
+    Ambience life;
     /** Здесь бот «Кошмар» считает атаки: в стороне, чтобы сервер не дёргался. */
     private final Executor mind = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "td-nightmare");
@@ -48,6 +51,7 @@ public final class Lobby {
         this.plugin = plugin;
         this.arenas = arenas;
         arena = arenas.get(0);
+        life = new Ambience(arena);
     }
 
     public Arena arena() {
@@ -64,6 +68,8 @@ public final class Lobby {
     public void choose(Arena a, Player who) {
         if (match != null || a == arena) return;
         arena = a;
+        life.stop();
+        life = new Ambience(a);
         for (Player p : Bukkit.getOnlinePlayers()) {
             rest(p);
             Match.title(p, Text.bold(a.map.title, Text.GOLD), Text.of("ПКМ компасом: начать матч", Text.WHITE), 3500);
@@ -162,6 +168,7 @@ public final class Lobby {
     }
 
     public void tick() {
+        life.tick();
         if (match == null) {
             if (Bukkit.getCurrentTick() % 10 == 0) for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu m) m.refresh();
             return;

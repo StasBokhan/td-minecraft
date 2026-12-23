@@ -13,7 +13,7 @@ public final class Boot implements PluginBootstrap {
     public void bootstrap(BootstrapContext context) {
         context.getLifecycleManager().registerEventHandler(LifecycleEvents.DATAPACK_DISCOVERY, e -> {
             try {
-                e.registrar().discoverPack(Objects.requireNonNull(Boot.class.getResource("/pack")).toURI(), "maps");
+                e.registrar().discoverPack(Objects.requireNonNull(Boot.class.getResource("/pack")).toURI(), "maps", c -> c.autoEnableOnServerStart(true));
             } catch (URISyntaxException | IOException x) {
                 throw new IllegalStateException("Биомы карт не подключились", x);
             }

@@ -154,6 +154,8 @@ public final class Commands implements BasicCommand {
         double v = switch (a[1]) {
             case "match" -> m == null ? 0 : 1;
             case "map" -> lobby.arenas.indexOf(lobby.at(p.getWorld()));
+            case "life" -> lobby.life.size();
+            case "level" -> lobby.level;
             case "people" -> m == null ? 0 : m.people();
             case "team" -> lobby.team(p);
             case "winner" -> m.game.winner;

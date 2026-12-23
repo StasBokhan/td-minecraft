@@ -1,0 +1,287 @@
+# Остальные карты: выбрать в меню, осмотреться, сыграть с самым сильным ботом
+size 1280 720
+scale 2
+ms 5000
+chunks 60000
+
+# ================= medieval =================
+use
+ms 900
+pick 3
+ms 2500
+shot medieval_menu
+cmd td expect map 1
+close
+chunks 90000
+ms 3000
+shot medieval_rest
+use
+ms 900
+pick 22
+cmd td expect level 3
+pick 49
+ms 3000
+cmd td expect match 1
+chunks 90000
+shot medieval_lookout
+cmd td money
+cmd td build ARCHER 0 4 1
+cmd td build MAGE 1 4
+cmd td build ZEUS 2 4 1
+cmd td build ARTILLERY 3 4 1
+cmd td build TURRET 4 3 1
+cmd td build ICE 5 3
+cmd td build QUAKE 6 3
+cmd td build LEECH 8 2
+cmd td build POISON 9 3 2
+cmd td build SORCERER 11 4 2
+cmd td build NECRO 10 3 1
+slot 9
+use
+ms 900
+pick 11
+ms 500
+cmd td expect phase 1
+slot 1
+cmd td send SKELETON 10 5
+ms 1000
+cmd td send CREEPER 10 5
+ms 1000
+cmd td send WITCH 4 1
+ms 5000
+cmd tp @s 27 80 104 139 26
+chunks 60000
+ms 1500
+f1
+shot medieval_fight
+f1
+ms 40000
+cmd mspt
+ms 700
+cmd td expect life 0 99
+cmd gamemode spectator
+ms 500
+f1
+cmd tp @s 8 92 78 5 -24
+ms 1500
+chunks 90000
+ms 1000
+shot medieval_1
+cmd tp @s -30 130 -44 -45 30
+ms 1500
+chunks 90000
+ms 1000
+shot medieval_2
+cmd tp @s 130 100 182 180 18
+ms 1500
+chunks 90000
+ms 1000
+shot medieval_3
+cmd tp @s 32.5 72 46 0 -6
+ms 1500
+chunks 90000
+ms 1000
+shot medieval_4
+cmd tp @s 58 74 60 180 -4
+ms 1500
+chunks 90000
+ms 1000
+shot medieval_5
+cmd tp @s 14 71 122 180 0
+ms 1500
+chunks 90000
+ms 1000
+shot medieval_6
+f1
+cmd gamemode adventure
+cmd td stop
+ms 1500
+cmd td expect match 0
+
+# ================= cyber =================
+use
+ms 900
+pick 5
+ms 2500
+shot cyber_menu
+cmd td expect map 2
+close
+chunks 90000
+ms 3000
+shot cyber_rest
+use
+ms 900
+pick 22
+cmd td expect level 3
+pick 49
+ms 3000
+cmd td expect match 1
+chunks 90000
+shot cyber_lookout
+cmd td money
+cmd td build ARCHER 0 4 1
+cmd td build MAGE 1 4
+cmd td build ZEUS 2 4 1
+cmd td build ARTILLERY 3 4 1
+cmd td build TURRET 4 3 1
+cmd td build ICE 5 3
+cmd td build QUAKE 6 3
+cmd td build LEECH 8 2
+cmd td build POISON 9 3 2
+cmd td build SORCERER 11 4 2
+cmd td build NECRO 10 3 1
+slot 9
+use
+ms 900
+pick 11
+ms 500
+cmd td expect phase 1
+slot 1
+cmd td send SKELETON 10 5
+ms 1000
+cmd td send CREEPER 10 5
+ms 1000
+cmd td send WITCH 4 1
+ms 5000
+cmd tp @s 25 100 104 141 28
+chunks 60000
+ms 1500
+f1
+shot cyber_fight
+f1
+ms 40000
+cmd mspt
+ms 700
+cmd td expect life 1 99
+cmd gamemode spectator
+ms 500
+f1
+cmd tp @s 44.5 89 70 180 -6
+ms 1500
+chunks 90000
+ms 1000
+shot cyber_1
+cmd tp @s 60 130 110 150 25
+ms 1500
+chunks 90000
+ms 1000
+shot cyber_2
+cmd tp @s 8.5 90 92 0 -4
+ms 1500
+chunks 90000
+ms 1000
+shot cyber_3
+cmd tp @s 130 112 128 180 6
+ms 1500
+chunks 90000
+ms 1000
+shot cyber_4
+cmd tp @s 100 90 66 -110 0
+ms 1500
+chunks 90000
+ms 1000
+shot cyber_5
+cmd tp @s 38 56 60 200 -10
+ms 1500
+chunks 90000
+ms 1000
+shot cyber_6
+f1
+cmd gamemode adventure
+cmd td stop
+ms 1500
+cmd td expect match 0
+
+# ================= ocean =================
+use
+ms 900
+pick 7
+ms 2500
+shot ocean_menu
+cmd td expect map 3
+close
+chunks 90000
+ms 3000
+shot ocean_rest
+use
+ms 900
+pick 22
+cmd td expect level 3
+pick 49
+ms 3000
+cmd td expect match 1
+chunks 90000
+shot ocean_lookout
+cmd td money
+cmd td build ARCHER 0 4 1
+cmd td build MAGE 1 4
+cmd td build ZEUS 2 4 1
+cmd td build ARTILLERY 3 4 1
+cmd td build TURRET 4 3 1
+cmd td build ICE 5 3
+cmd td build QUAKE 6 3
+cmd td build LEECH 8 2
+cmd td build POISON 9 3 2
+cmd td build SORCERER 11 4 2
+cmd td build NECRO 10 3 1
+slot 9
+use
+ms 900
+pick 11
+ms 500
+cmd td expect phase 1
+slot 1
+cmd td send SKELETON 10 5
+ms 1000
+cmd td send CREEPER 10 5
+ms 1000
+cmd td send WITCH 4 1
+ms 5000
+cmd tp @s 28 76 100 137 26
+chunks 60000
+ms 1500
+f1
+shot ocean_fight
+f1
+ms 40000
+cmd mspt
+ms 700
+cmd td expect life 1 99
+cmd gamemode spectator
+ms 500
+f1
+cmd tp @s 10.5 66 82 0 -5
+ms 1500
+chunks 90000
+ms 1000
+shot ocean_1
+cmd tp @s 30 78 58 200 10
+ms 1500
+chunks 90000
+ms 1000
+shot ocean_2
+cmd tp @s 78 80 40 180 -8
+ms 1500
+chunks 90000
+ms 1000
+shot ocean_3
+cmd tp @s 40 80 96 -150 14
+ms 1500
+chunks 90000
+ms 1000
+shot ocean_4
+cmd tp @s 72 73 92.5 -90 -6
+ms 1500
+chunks 90000
+ms 1000
+shot ocean_5
+cmd tp @s -8 76 30 80 4
+ms 1500
+chunks 90000
+ms 1000
+shot ocean_6
+f1
+cmd gamemode adventure
+cmd td stop
+ms 1500
+cmd td expect match 0

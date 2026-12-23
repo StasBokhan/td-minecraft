@@ -5,18 +5,24 @@ package td.map;
  * Второй замок получается зеркалом той же кистью.
  */
 final class Castle {
-    /** Камень замка: стены, подножие, двор, пояса и углы. slab и stairs: чем заканчиваются зубцы и ступени. timber: деревянная галерея и шатёр на донжоне. */
-    record Style(Mix wall, Mix base, Mix yard, String belt, String trim, String block, String slab, String stairs, boolean timber) {}
+    /** Камень замка: стены, подножие, двор, пояса и углы. slab и stairs: чем заканчиваются зубцы и ступени. */
+    record Style(Mix wall, Mix base, Mix yard, String belt, String trim, String block, String slab, String stairs, Top top) {}
+
+    /** Верх донжона: зубцы с башенками, деревянная галерея под шатром или купол. С куполом круглые и все башни. */
+    enum Top { TURRETS, TIMBER, DOME }
 
     private static final Mix GROUND = new Mix(9, "gravel", 3, "andesite", 2, "cobblestone", 2, "dirt_path", 2, "coarse_dirt", 1);
     static final Style GREY = new Style(new Mix(7, "stone_bricks", 11, "cracked_stone_bricks", 1.1, "mossy_stone_bricks", 1.1, "andesite", 1.4, "polished_andesite", 0.7, "tuff_bricks", 1.4),
-        new Mix(8, "deepslate_bricks", 5, "polished_deepslate", 2, "cobbled_deepslate", 2, "tuff_bricks", 2, "mossy_stone_bricks", 1), GROUND, "polished_andesite", "polished_deepslate", "stone_bricks", "stone_brick_slab", "stone_brick_stairs", false);
+        new Mix(8, "deepslate_bricks", 5, "polished_deepslate", 2, "cobbled_deepslate", 2, "tuff_bricks", 2, "mossy_stone_bricks", 1), GROUND, "polished_andesite", "polished_deepslate", "stone_bricks", "stone_brick_slab", "stone_brick_stairs", Top.TURRETS);
     /** Светлый известняк. */
     static final Style LIME = new Style(new Mix(17, "smooth_sandstone", 9, "cut_sandstone", 2, "sandstone", 1.6, "end_stone_bricks", 1.2),
-        new Mix(18, "stone_bricks", 5, "andesite", 2, "cobblestone", 2.4, "mossy_cobblestone", 1), GROUND, "chiseled_sandstone", "stone_bricks", "cut_sandstone", "smooth_sandstone_slab", "sandstone_stairs", true);
+        new Mix(18, "stone_bricks", 5, "andesite", 2, "cobblestone", 2.4, "mossy_cobblestone", 1), GROUND, "chiseled_sandstone", "stone_bricks", "cut_sandstone", "smooth_sandstone_slab", "sandstone_stairs", Top.TIMBER);
     /** Серый булыжник городской стены. */
     static final Style TOWN = new Style(new Mix(27, "cobblestone", 5, "stone_bricks", 5, "andesite", 3, "mossy_cobblestone", 1.4, "stone", 1.6),
-        new Mix(28, "cobblestone", 4, "mossy_cobblestone", 3, "andesite", 2), GROUND, "polished_andesite", "stone_bricks", "stone_bricks", "stone_brick_slab", "stone_brick_stairs", false);
+        new Mix(28, "cobblestone", 4, "mossy_cobblestone", 3, "andesite", 2), GROUND, "polished_andesite", "stone_bricks", "stone_bricks", "stone_brick_slab", "stone_brick_stairs", Top.TURRETS);
+    /** Подводный дворец: призмарин и белый кварц. */
+    static final Style CORAL = new Style(new Mix(37, "prismarine_bricks", 9, "prismarine", 2.4, "dark_prismarine", 0.8), new Mix(38, "dark_prismarine", 6, "prismarine_bricks", 2, "warped_planks", 1),
+        new Mix(39, "smooth_quartz", 5, "calcite", 3, "polished_diorite", 2), "smooth_quartz", "dark_prismarine", "prismarine_bricks", "prismarine_brick_slab", "prismarine_brick_stairs", Top.DOME);
     /** Глубина двора и половина его ширины. */
     static final int DEEP = 27, HALF = 14;
 
@@ -93,7 +99,7 @@ final class Castle {
             }
         }
         for (int i = 0; i < tall; i++) for (int dz = -n; dz <= n; dz++) for (int dx = -n; dx <= n; dx++)
-            if (Math.hypot(dx, dz) <= Math.max(0.5, (r + 0.9) * Math.pow(1 - i / (double) tall, 0.85))) b.set(cx + dx, h + 1 + i, cz + dz, roof.at(cx + dx, i, cz + dz));
+            if (Math.hypot(dx, dz) <= Math.max(0.5, (r + 0.9) * (st.top == Top.DOME ? onion(i / (double) tall) : Math.pow(1 - i / (double) tall, 0.85)))) b.set(cx + dx, h + 1 + i, cz + dz, roof.at(cx + dx, i, cz + dz));
         b.set(cx, h + 1 + tall, cz, "gold_block");
         b.set(cx, h + 2 + tall, cz, "lightning_rod");
         int e = (int) Math.floor(r);
@@ -169,8 +175,12 @@ final class Castle {
         }
         rooms(x0 + 1, x1 - 1, z0 + 1, z1 - 1);
         for (int s = -1; s <= 1; s += 2) for (int y = 11; y <= 21; y++) b.set(x0 - 1, y, s * 2, y == 11 ? "gold_block" : y == 21 ? "dark_oak_planks" : color + "_wool"); // знамёна на фасаде
-        if (st.timber) {
+        if (st.top == Top.TIMBER) {
             gallery(x0, x1, z0, z1, top);
+            return;
+        }
+        if (st.top == Top.DOME) {
+            dome(x0, x1, z0, z1, top);
             return;
         }
         // смотровая площадка с зубцами
@@ -204,6 +214,33 @@ final class Castle {
             if (i == 8 && j > 0 && j < 4 || i == 7 && j == 2) continue;
             b.set(x - i, y + 5 + j, z + i / 3 % 2, j == 2 ? "white_wool" : color + "_wool");
         }
+    }
+
+    /** Луковичный профиль: сначала чуть шире барабана, потом сходится в шпиль. */
+    private static double onion(double t) {
+        return t < 0.24 ? 1 + 0.5 * t : 1.12 * Math.pow(Math.max(0, (1 - t) / 0.76), 0.72);
+    }
+
+    /** Терраса с перилами и большой купол со светящимся поясом. */
+    private void dome(int x0, int x1, int z0, int z1, int top) {
+        int cx = (x0 + x1) / 2;
+        for (int x = x0 - 1; x <= x1 + 1; x++) for (int z = z0 - 1; z <= z1 + 1; z++) {
+            boolean edge = x == x0 - 1 || x == x1 + 1 || z == z0 - 1 || z == z1 + 1;
+            b.set(x, top + 1, z, edge ? st.belt : st.block);
+            if (edge) {
+                b.set(x, top, z, st.slab + "[type=top]");
+                b.set(x, top + 2, z, (x + z) % 4 == 0 ? st.belt : "prismarine_wall");
+                if ((x == x0 - 1 || x == x1 + 1) && (z == z0 - 1 || z == z1 + 1)) b.set(x, top + 3, z, "sea_lantern");
+            }
+        }
+        for (int i = -1; i <= 9; i++) for (int dz = -6; dz <= 6; dz++) for (int dx = -6; dx <= 6; dx++) {
+            double q = Math.hypot(dx, dz), r = i < 0 ? 4.6 : 5 * onion(i / 10.0);
+            if (q > Math.max(0.6, r)) continue;
+            b.set(cx + dx, top + 3 + i, dz, i < 0 ? Math.floorMod(dx + dz, 3) == 0 && q > 3.6 ? "sea_lantern" : st.belt : q < r - 1.6 && i < 7 ? "air" : roof.at(cx + dx, i, dz));
+        }
+        b.set(cx, top + 13, 0, "gold_block");
+        b.set(cx, top + 14, 0, "gold_block");
+        b.set(cx, top + 15, 0, "end_rod");
     }
 
     /** Деревянная галерея, нависшая над стенами, и высокий шатёр цвета команды. */

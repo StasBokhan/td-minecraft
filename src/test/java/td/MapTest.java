@@ -19,7 +19,7 @@ class MapTest {
 
     /** Блоки, сквозь которые ходят. */
     private static boolean soft(String b) {
-        return b.equals("air") || b.contains("banner") || b.contains("vine") || b.contains("snow[") || b.contains("carpet");
+        return b.equals("air") || b.contains("banner") || b.contains("vine") || b.contains("snow[") || b.contains("carpet") || b.startsWith("light[");
     }
 
     /** Мобы идут по твёрдой дороге шириной не меньше пяти блоков, над головой свободно. */
@@ -87,7 +87,7 @@ class MapTest {
     private static void checkSidesAreMirrored(Realm map) {
         for (int z = map.v.z0; z < map.v.z0 + map.v.d; z += 3) for (int x = map.v.x0; x < map.axis - 30; x += 3) for (int y = map.v.y0; y < map.v.y0 + map.v.h; y += 3) {
             String a = Blocks.mirror(map.v.get(x, y, z)).replace("blue", "#").replace("red", "#"), b = Blocks.mirror(Blocks.mirror(map.v.get(map.axis * 2 - 1 - x, y, z))).replace("blue", "#").replace("red", "#");
-            if (a.endsWith("_concrete") && b.endsWith("_concrete")) continue; // буквы на вывесках не отражаются
+            if (a.endsWith("_concrete") && b.endsWith("_concrete") || a.endsWith("coral_block") && b.endsWith("coral_block")) continue; // буквы на вывесках не отражаются, а кораллы у дворца цвета команды
             assertEquals(a, b, map.title + ": стороны разные в " + x + " " + y + " " + z);
         }
     }

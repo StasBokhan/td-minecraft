@@ -9,8 +9,9 @@ shot join
 # --- меню перед матчем: лёгкий бот и старт ---
 use
 ms 700
-pick 10
+pick 19
 shot startmenu
+cmd td expect map 0
 pick 49
 ms 3000
 cmd td expect match 1
@@ -158,6 +159,7 @@ cmd td expect match 0
 shot bridge
 
 # --- бот против бота: карта с высоты ---
+cmd td level 3
 cmd td duel 77
 cmd td skip 900
 ms 5000

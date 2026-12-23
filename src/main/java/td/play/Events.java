@@ -14,6 +14,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
@@ -24,6 +26,7 @@ import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerBedEnterEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -224,6 +227,23 @@ public final class Events implements Listener {
 
     @EventHandler
     public void change(EntityChangeBlockEvent e) {
+        e.setCancelled(true);
+    }
+
+    /** Вода и лава не растекаются, когда рядом растёт башня. */
+    @EventHandler
+    public void flow(BlockFromToEvent e) {
+        e.setCancelled(true);
+    }
+
+    /** Кораллы под куполами не сохнут, лёд и снег не тают. */
+    @EventHandler
+    public void fade(BlockFadeEvent e) {
+        e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void sleep(PlayerBedEnterEvent e) {
         e.setCancelled(true);
     }
 
