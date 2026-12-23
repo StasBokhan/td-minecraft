@@ -68,15 +68,19 @@ jobs:
           [ -p run-server/in.pipe ] && echo stop > run-server/in.pipe || true
           for i in $(seq 30); do kill -0 "$(cat run-server/server.pid)" 2>/dev/null || break; sleep 1; done
           tail -n 400 run-server/server.log || true
-      - uses: actions/upload-artifact@v5
+      - name: Выложить снимки и журналы в ветку snimki
         if: always()
-        with:
-          name: snimki
-          path: |
-            client-test/run/screenshots
-            client-test/run/logs/latest.log
-            run-server/server.log
-          retention-days: 7
+        run: |
+          mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+          for f in "$GITHUB_WORKSPACE"/client-test/run/screenshots/*.png; do
+            [ -f "$f" ] && convert "$f" -quality 90 "$(basename "$f" .png).jpg"
+          done
+          cp "$GITHUB_WORKSPACE/run-server/server.log" . || true
+          cp "$GITHUB_WORKSPACE/client-test/run/logs/latest.log" client.log || true
+          git init -q -b snimki
+          git add -A
+          git -c user.name='github-actions' -c user.email='actions@github.com' commit -q -m "Снимки проверки ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" snimki
       - uses: actions/upload-artifact@v5
         with:
           name: TowerDefence

@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -66,6 +67,14 @@ public class ShotRunner implements FabricClientGameTest {
 			LOG.info("> {}", line);
 			run(c, line);
 		}
+
+		c.runOnClient(mc -> {
+			mc.level.disconnect(Component.literal("Готово"));
+			mc.disconnectWithSavingScreen();
+		});
+		c.waitFor(mc -> mc.level == null);
+		c.waitTicks(2);
+		c.setScreen(TitleScreen::new);
 	}
 
 	private void run(ClientGameTestContext c, String line) {
