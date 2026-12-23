@@ -1,0 +1,84 @@
+name: Сборка и проверка
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  MC: '26.3'
+
+jobs:
+  game:
+    name: Плагин, сервер и снимки
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Собрать плагин и прогнать тесты правил
+        run: ./gradlew build --stacktrace
+      - name: Кэш сервера
+        uses: actions/cache@v4
+        with:
+          path: run-server/cache
+          key: paper-${{ env.MC }}
+      - name: Подготовить сервер
+        run: |
+          mkdir -p run-server/plugins
+          server/fetch-paper.sh "$MC" run-server/paper.jar
+          cp server/server.properties run-server/
+          sed -i 's/online-mode=true/online-mode=false/' run-server/server.properties
+          echo 'eula=true' > run-server/eula.txt
+          cp build/libs/TowerDefence.jar run-server/plugins/
+      - name: Запустить сервер
+        run: |
+          cd run-server
+          mkfifo in.pipe
+          (tail -f /dev/null > in.pipe &)
+          nohup java -Xms2G -Xmx2G -Dtd.test=true -jar paper.jar nogui < in.pipe > server.log 2>&1 &
+          echo $! > server.pid
+          for i in $(seq 180); do
+            grep -q 'Done (' server.log && break
+            kill -0 "$(cat server.pid)" || { cat server.log; exit 1; }
+            sleep 1
+          done
+          grep -q 'Done (' server.log || { cat server.log; exit 1; }
+          cat server.log
+      - name: Поставить программную видеокарту
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri > /dev/null
+      - name: Зайти клиентом и сделать снимки
+        run: |
+          mkdir -p client-test/run
+          printf 'version:4896\npreferredGraphicsBackend:"opengl"\n' > client-test/run/options.txt
+          cd client-test && ./gradlew shots --stacktrace
+      - name: Остановить сервер
+        if: always()
+        run: |
+          [ -p run-server/in.pipe ] && echo stop > run-server/in.pipe || true
+          for i in $(seq 30); do kill -0 "$(cat run-server/server.pid)" 2>/dev/null || break; sleep 1; done
+          tail -n 400 run-server/server.log || true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: snimki
+          path: |
+            client-test/run/screenshots
+            client-test/run/logs/latest.log
+            run-server/server.log
+          retention-days: 7
+      - uses: actions/upload-artifact@v5
+        with:
+          name: TowerDefence
+          path: build/libs/TowerDefence.jar
+          retention-days: 30

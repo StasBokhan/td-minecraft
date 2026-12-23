@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "td-client-test",
+  "version": "1",
+  "name": "TD client test",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["td.client.ShotRunner"]
+  },
+  "depends": { "fabric-api": "*" }
+}

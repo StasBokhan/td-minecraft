@@ -1,0 +1,34 @@
+// Проверка глазами игрока: настоящий клиент Minecraft заходит на сервер и делает снимки.
+// Самой игре этот проект не нужен.
+plugins {
+	id 'net.fabricmc.fabric-loom' version '1.19.4'
+}
+
+version = '1'
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+java {
+	toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 25
+	options.encoding = 'UTF-8'
+}
+
+tasks.register('shots', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	jvmArgs.add('-Dfabric.client.gametest')
+	jvmArgs.add('-Dfabric.client.gametest.modid=td-client-test')
+	jvmArgs.add('-Dtd.script=' + file(providers.gradleProperty('script').getOrElse('shots.txt')).absolutePath)
+	jvmArgs.add('-Dtd.server=' + providers.gradleProperty('server').getOrElse('localhost:25565'))
+	jvmArgs.add('-Xmx3G')
+	runDir = file('run')
+	useXVFB = true
+	outputs.upToDateWhen { false }
+}

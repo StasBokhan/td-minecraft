@@ -1,0 +1,7 @@
+# Сценарий снимков: по одной команде на строку (см. ShotRunner)
+ms 3000
+chunks 30000
+shot join
+cmd td
+ms 1500
+shot menu
