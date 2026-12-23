@@ -4,3 +4,6 @@ gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
 *.png binary
+*.ps1 -text
+server/windows/README.txt -text
+server/windows/START.bat -text

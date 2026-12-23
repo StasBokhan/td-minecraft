@@ -1,0 +1,22 @@
+name: Зеркало Maven Central
+description: Общие адреса GitHub часто упираются в лимит Maven Central, поэтому библиотеки берём с зеркала Google
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        mkdir -p ~/.m2
+        cat > ~/.m2/settings.xml <<'EOF'
+        <settings>
+          <mirrors>
+            <mirror>
+              <id>google-maven-central</id>
+              <mirrorOf>central</mirrorOf>
+              <url>https://maven-central-eu.storage-download.googleapis.com/maven2/</url>
+            </mirror>
+          </mirrors>
+        </settings>
+        EOF
+        home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+        mkdir -p "$home"
+        printf '\norg.gradle.mirror.maven.settings=true\n' >> "$home/gradle.properties"
