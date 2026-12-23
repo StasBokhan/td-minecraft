@@ -75,8 +75,8 @@ public final class Arena {
 
     /** Где стоит игрок в начале матча: на смотровой площадке своего замка. */
     public Location lookout(int team) {
-        Location l = new Location(world, Valley.worldX(team, 44.5), Valley.GROUND + 21, 28.0);
-        l.setDirection(new Vector(team == 0 ? -1 : 1, -0.55, -0.55));
+        Location l = new Location(world, Valley.worldX(team, 42), Valley.GROUND + 25, 27);
+        l.setDirection(new Vector(team == 0 ? -1 : 1, -0.75, -0.62));
         return l;
     }
 

@@ -60,7 +60,7 @@ public final class Lobby {
             p.sendMessage(Text.line(Text.GOLD, "Идёт матч. ", Text.GRAY, "Пока можно летать и смотреть, в следующий ты попадёшь сам."));
             return;
         }
-        Match.title(p, Text.bold("Замок на замок", Text.GOLD), Text.of("Правой кнопкой по компасу: настроить и начать матч", Text.WHITE), 5000);
+        Match.title(p, Text.bold("Замок на замок", Text.GOLD), Text.of("ПКМ компасом: начать матч", Text.WHITE), 5000);
     }
 
     /** Отправляет игрока ждать на мост. */

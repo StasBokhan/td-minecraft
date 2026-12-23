@@ -84,17 +84,19 @@ public final class TowerModel {
             s.at(2, post, "magma_block", "magma_block");
             if (lv > 2) s.at(h - 2, post, "nether_brick_fence", "magma_block");
             s.at(h - 1, "chiseled_nether_bricks", "red_nether_bricks", "nether_bricks");
-            s.at(h, "nether_brick_wall", "crimson_trapdoor[half=bottom,open=true]<", "-").at(h + 1, "campfire[lit=true]", "-", "-");
+            s.at(h, "netherrack", "crimson_trapdoor[half=bottom,open=true]<", "-").at(h + 1, "fire", "-", "-");
             archers(lv - 1, h);
         }
     }
 
     /** Пушка на лафете: смотрит на цель. k увеличивает ствол. */
     private void cannon(double y, double k, String barrel, String trim) {
-        part(barrel, 0, y, 0.45 * k, 0.5 * k, 0.5 * k, 1.5 * k, 0, Motion.AIM);
-        part(trim, 0, y, 1.15 * k, 0.64 * k, 0.64 * k, 0.2 * k, 0, Motion.AIM);
-        part(trim, 0, y, -0.35 * k, 0.6 * k, 0.6 * k, 0.28 * k, 0, Motion.AIM);
-        for (int s = -1; s <= 1; s += 2) part("dark_oak_planks", s * 0.42 * k, y - 0.12, 0, 0.16, 0.8 * k, 0.8 * k, 0, Motion.AIM);
+        part(barrel, 0, y, 0.5 * k, 0.62 * k, 0.62 * k, 1.7 * k, 0, Motion.AIM);
+        part(barrel, 0, y, -0.45 * k, 0.8 * k, 0.8 * k, 0.6 * k, 0, Motion.AIM);
+        part(trim, 0, y, 1.25 * k, 0.76 * k, 0.76 * k, 0.2 * k, 0, Motion.AIM);
+        part(trim, 0, y, 0.1 * k, 0.7 * k, 0.7 * k, 0.16 * k, 0, Motion.AIM);
+        part("black_concrete", 0, y, 1.33 * k, 0.4 * k, 0.4 * k, 0.1 * k, 0, Motion.AIM);
+        for (int s = -1; s <= 1; s += 2) part("spruce_planks", s * 0.5 * k, y - 0.14, -0.05, 0.18, 0.95 * k, 0.95 * k, 0, Motion.AIM);
         muzzle = y + 0.2;
     }
 
@@ -164,7 +166,7 @@ public final class TowerModel {
         String glass = path == 2 ? "green_stained_glass" : "lime_stained_glass";
         s.at(0, post, "mossy_cobblestone", "mossy_cobblestone").up(1, h, post, glass, "slime_block");
         s.at(h + 1, "mossy_cobblestone_wall", "mossy_cobblestone_slab", path == 1 ? "verdant_froglight" : "slime_block");
-        if (path == 2) s.at(h + 1, "green_concrete", "cobblestone_slab", "slime_block").at(h + 2, "campfire[lit=true,signal_fire=true]", "-", "-");
+        if (path == 2) s.at(h + 1, "green_concrete", "cobblestone_slab", "slime_block").at(h + 2, "green_stained_glass", "-", "-");
         if (path == 1) s.at(h + 2, lv == 4 ? "verdant_froglight" : "vine[north=true]", "-", "-");
         double y = h + 2.6;
         part("slime_block", 0, y, 0, 0.7, 0.7, 0.7, 30, Motion.SPIN);
@@ -223,7 +225,6 @@ public final class TowerModel {
         s.up(1, 2 + lv / 2, "bone_block", "deepslate_tiles", "deepslate_tiles", "deepslate_tiles", "deepslate_tiles", "deepslate_tiles");
         int h = 3 + lv / 2;
         s.at(1, "bone_block", "deepslate_tiles", "soul_fire", "deepslate_tiles", "soul_soil", "soul_soil");
-        for (int[] p : new int[][] {{2, 0}, {0, 2}, {4, 2}, {2, 4}}) s.put(p[0], 1, p[1], "soul_campfire[lit=true]");
         s.at(h, "bone_block", "deepslate_tile_slab", "deepslate_tile_slab", "soul_sand", "soul_sand", "chiseled_deepslate");
         s.at(h + 1, "bone_block", "-", "-", "-", "-", "-").at(h + 2, lv > 1 ? "bone_block" : "soul_lantern", "-", "-", "-", "-", "-");
         if (lv > 1) s.at(h + 3, "soul_lantern", "-", "-", "-", "-", "-");

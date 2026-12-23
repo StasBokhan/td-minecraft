@@ -21,9 +21,13 @@ final class Castle {
 
     void build() {
         b.box(X0 - 1, G - 3, Z0 - 1, X1 + 1, G - 1, Z1 + 1, BASE);
-        b.box(X0, G, Z0, X1, G, Z1, YARD);
+        b.box(X0 + 1, G, Z0 + 1, X1, G, Z1 - 1, YARD);
         walls();
-        for (int[] c : new int[][] {{X0 + 1, Z0 + 1}, {X0 + 1, Z1 - 1}, {X1 - 1, Z0 + 1}, {X1 - 1, Z1 - 1}}) turret(c[0], c[1]);
+        // у ворот две стройные башни: шире нельзя, рядом клетки под башни игрока
+        turret(X0 + 2, Z0 + 2, 2.4, 13, 0);
+        turret(X0 + 2, Z1 - 2, 2.4, 13, 0);
+        turret(X1 - 1, Z0 + 1, 3.2, 12, 1);
+        turret(X1 - 1, Z1 - 1, 3.2, 12, 1);
         gate();
         keep();
         yard();
@@ -43,13 +47,13 @@ final class Castle {
     }
 
     private void walls() {
-        for (int x = X0; x <= X1; x++) for (int z : new int[] {Z0, Z1}) column(x, z);
-        for (int z = Z0; z <= Z1; z++) for (int x : new int[] {X0, X1}) column(x, z);
+        for (int x = X0 + 3; x <= X1; x++) for (int z : new int[] {Z0, Z1}) column(x, z);
+        for (int z = Z0; z <= Z1; z++) column(X1, z);
         // боевой ход изнутри
-        for (int x = X0 + 1; x < X1; x++) for (int z : new int[] {Z0 + 1, Z1 - 1}) b.set(x, G + 6, z, "stone_brick_slab[type=top]");
-        for (int z = Z0 + 1; z < Z1; z++) for (int x : new int[] {X0 + 1, X1 - 1}) b.set(x, G + 6, z, "stone_brick_slab[type=top]");
+        for (int x = X0 + 4; x < X1; x++) for (int z : new int[] {Z0 + 1, Z1 - 1}) b.set(x, G + 6, z, "stone_brick_slab[type=top]");
+        for (int z = Z0 + 1; z < Z1; z++) b.set(X1 - 1, G + 6, z, "stone_brick_slab[type=top]");
         // окна-бойницы
-        for (int x = X0 + 4; x <= X1 - 4; x += 3) for (int z : new int[] {Z0, Z1}) b.set(x, G + 4, z, "iron_bars");
+        for (int x = X0 + 6; x <= X1 - 4; x += 3) for (int z : new int[] {Z0, Z1}) b.set(x, G + 4, z, "iron_bars");
     }
 
     private void column(int x, int z) {
@@ -60,79 +64,73 @@ final class Castle {
         } else b.set(x, G + 8, z, "stone_brick_slab");
     }
 
-    /** Угловая круглая башня с цветной крышей. */
-    private void turret(int cx, int cz) {
-        for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) {
+    /** Круглая башня с цветной крышей. over: насколько крыша нависает над стеной. */
+    private void turret(int cx, int cz, double r, int h, int over) {
+        int n = (int) Math.ceil(r) + over;
+        for (int dz = -n; dz <= n; dz++) for (int dx = -n; dx <= n; dx++) {
             double q = Math.hypot(dx, dz);
-            if (q > 3.2) continue;
-            boolean edge = q > 2.3;
-            for (int y = 0; y <= 12; y++) {
-                if (!edge && y != 0 && y != 7 && y != 12) {
-                    b.set(cx + dx, G + y, cz + dz, "air");
-                    continue;
-                }
-                b.set(cx + dx, G + y, cz + dz, y <= 1 ? BASE.at(cx + dx, y, cz + dz) : WALL.at(cx + dx, y, cz + dz));
+            if (q > r) continue;
+            boolean edge = q > r - 0.95;
+            for (int y = 0; y <= h; y++) {
+                boolean floor = y == 0 || y == 7 || y == h;
+                b.set(cx + dx, G + y, cz + dz, !edge && !floor ? "air" : y <= 1 ? BASE.at(cx + dx, y, cz + dz) : y == h ? "deepslate_tiles" : WALL.at(cx + dx, y, cz + dz));
             }
         }
-        // пояс и окна
-        for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++) {
+        for (int dz = -n; dz <= n; dz++) for (int dx = -n; dx <= n; dx++) {
             double q = Math.hypot(dx, dz);
-            if (q <= 4.2 && q > 3.2) b.set(cx + dx, G + 12, cz + dz, "polished_andesite_slab[type=top]");
-            if (q <= 4.2) b.set(cx + dx, G + 13, cz + dz, "deepslate_tiles");
+            if (over > 0 && q <= r + over && q > r) b.set(cx + dx, G + h, cz + dz, "polished_andesite_slab[type=top]");
+            if (over > 0 && q <= r + over) b.set(cx + dx, G + h + 1, cz + dz, "deepslate_tiles");
         }
-        for (int[] s : new int[][] {{3, 0}, {-3, 0}, {0, 3}, {0, -3}}) {
-            b.set(cx + s[0], G + 9, cz + s[1], color + "_stained_glass");
-            b.set(cx + s[0], G + 10, cz + s[1], color + "_stained_glass");
+        int e = (int) Math.floor(r);
+        for (int[] s : new int[][] {{e, 0}, {-e, 0}, {0, e}, {0, -e}}) {
+            b.set(cx + s[0], G + h - 3, cz + s[1], color + "_stained_glass");
+            b.set(cx + s[0], G + h - 2, cz + s[1], color + "_stained_glass");
             b.set(cx + s[0], G + 5, cz + s[1], "iron_bars");
         }
         // крыша-конус
-        double[] rad = {4.3, 3.6, 3.1, 2.5, 2.1, 1.5, 1.1, 0.6};
-        for (int i = 0; i < rad.length; i++) for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++) {
-            double q = Math.hypot(dx, dz);
-            if (q > rad[i]) continue;
-            boolean stripe = Noise.hash(cx + dx, i, cz + dz, 3) < 0.28;
-            b.set(cx + dx, G + 14 + i, cz + dz, stripe ? color + "_terracotta" : color + "_concrete");
+        int y0 = G + h + 1 + over, tall = over > 0 ? 8 : 7;
+        for (int i = 0; i < tall; i++) for (int dz = -n; dz <= n; dz++) for (int dx = -n; dx <= n; dx++) {
+            double q = Math.hypot(dx, dz), rad = (r + over + 0.1) * Math.pow(1 - i / (double) tall, 0.9);
+            if (q > Math.max(0.5, rad)) continue;
+            b.set(cx + dx, y0 + i, cz + dz, Noise.hash(cx + dx, i, cz + dz, 3) < 0.28 ? color + "_terracotta" : color + "_concrete");
         }
-        b.set(cx, G + 22, cz, "gold_block");
-        b.set(cx, G + 23, cz, "lightning_rod");
-        b.set(cx, G + 11, cz, "lantern[hanging=true]");
+        b.set(cx, y0 + tall, cz, "gold_block");
+        b.set(cx, y0 + tall + 1, cz, "lightning_rod");
+        b.set(cx, G + h - 1, cz, "lantern[hanging=true]");
     }
 
     private void gate() {
-        // надвратная башня выступает вперёд
-        b.box(X0 - 1, G, MID - 5, X0 + 2, G + 1, MID + 4, BASE);
-        b.box(X0 - 1, G + 2, MID - 5, X0 + 2, G + 10, MID + 4, WALL);
-        // проход 4 блока в ширину с аркой
-        b.box(X0 - 1, G + 1, MID - 2, X0 + 2, G + 5, MID + 1, "air");
-        b.box(X0 - 1, G, MID - 2, X0 + 2, G, MID + 1, YARD);
-        for (int x = X0 - 1; x <= X0 + 2; x++) {
+        // проход 4 блока в ширину между двумя башнями, над ним стена с гербом
+        b.box(X0, G + 6, MID - 2, X0 + 3, G + 11, MID + 1, WALL);
+        b.box(X0, G + 1, MID - 2, X0 + 3, G + 5, MID + 1, "air");
+        b.box(X0 - 1, G, MID - 2, X0 + 3, G, MID + 1, YARD);
+        for (int x = X0; x <= X0 + 3; x++) {
             b.set(x, G + 5, MID - 2, "stone_brick_stairs[facing=north,half=top]");
             b.set(x, G + 5, MID + 1, "stone_brick_stairs[facing=south,half=top]");
         }
-        // створки ворот и решётка
+        // створки ворот и поднятая решётка
         for (int z = MID - 2; z <= MID + 1; z++) {
-            for (int y = 1; y <= 4; y++) b.set(X0 + 1, G + y, z, (z + y) % 2 == 0 ? "dark_oak_planks" : "stripped_dark_oak_log[axis=y]");
-            b.set(X0 + 1, G + 5, z, "dark_oak_planks");
-            b.set(X0, G + 5, z, z == MID - 2 || z == MID + 1 ? "stone_brick_stairs[facing=" + (z < MID ? "north" : "south") + ",half=top]" : "iron_bars");
-            b.set(X0, G + 4, z, "iron_bars");
+            for (int y = 1; y <= 5; y++) b.set(X0 + 2, G + y, z, y == 3 ? "stripped_dark_oak_log[axis=z]" : "dark_oak_planks");
+            b.set(X0 + 1, G + 4, z, "iron_bars");
+            if (z > MID - 2 && z < MID + 1) b.set(X0 + 1, G + 5, z, "iron_bars");
         }
-        // щит и знамёна над воротами
+        // герб над воротами
         String[] shield = {"dggd", "gccg", "gwwg", "gccg", "dggd"};
         for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++) {
             char k = shield[i].charAt(j);
-            if (i == 4 && (j == 0 || j == 3)) continue;
-            b.set(X0 - 1, G + 10 - i, MID - 2 + j, k == 'c' ? color + "_concrete" : k == 'w' ? "white_concrete" : k == 'g' ? "gold_block" : "polished_deepslate");
-        }
-        for (int z : new int[] {MID - 4, MID + 3}) {
-            b.set(X0 - 2, G + 8, z, color + "_wall_banner[facing=west]");
-            b.set(X0 - 2, G + 5, z, "lantern");
-            b.set(X0 - 2, G + 4, z, "polished_andesite_slab[type=top]");
+            b.set(X0, G + 11 - i, MID - 2 + j, k == 'c' ? color + "_concrete" : k == 'w' ? "white_concrete" : k == 'g' ? "gold_block" : "polished_deepslate");
         }
         // площадка стражей с зубцами
-        for (int x = X0 - 2; x <= X0 + 3; x++) for (int z = MID - 6; z <= MID + 5; z++) {
-            boolean edge = x == X0 - 2 || x == X0 + 3 || z == MID - 6 || z == MID + 5;
-            b.set(x, G + 11, z, edge ? "polished_andesite" : "stone_bricks");
-            if (edge) b.set(x, G + 12, z, ((x + z) & 1) == 0 ? "stone_brick_wall" : "stone_brick_slab");
+        for (int x = X0; x <= X0 + 3; x++) for (int z = MID - 2; z <= MID + 1; z++) b.set(x, G + 12, z, "polished_andesite");
+        for (int z = MID - 2; z <= MID + 1; z++) {
+            b.set(X0, G + 13, z, (z & 1) == 0 ? "stone_brick_wall" : "stone_brick_slab");
+            b.set(X0 - 1, G + 12, z, "stone_brick_slab[type=top]");
+        }
+        // знамёна и фонари на башнях у входа
+        for (int z : new int[] {MID - 5, MID + 4}) {
+            b.set(X0 - 1, G + 9, z, color + "_wall_banner[facing=west]");
+            b.set(X0 - 1, G + 3, z, "polished_andesite_slab[type=top]");
+            b.set(X0 - 1, G + 4, z, "lantern");
         }
     }
 

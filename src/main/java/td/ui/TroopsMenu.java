@@ -82,6 +82,15 @@ public final class TroopsMenu extends Menu {
                 p.playSound(p, Sound.ENTITY_ITEM_PICKUP, 0.35f, 0.8f + s.wave.size() * 0.07f);
             });
         }
+        // под каждым мобом видно, открыт ли он и хватает ли опыта на следующий уровень
+        for (int i = 0; i < Mob.SENDABLE.length; i++) {
+            Mob k = Mob.SENDABLE[i];
+            int lv = s.g.level(k);
+            boolean ready = lv < 5 && s.g.exp >= k.exp[lv];
+            Material m = ready ? Material.YELLOW_STAINED_GLASS_PANE : lv == 0 ? Material.BLACK_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE;
+            String text = lv == 0 ? "Закрыт" : "Уровень " + Text.roman(lv);
+            put(18 + i / 5 * 18 + i % 5, Items.of(m, Math.max(1, lv), false, Text.of(text, lv == 0 ? Text.GRAY : Text.SKY), List.of(ready ? Text.of("Хватает опыта на уровень " + Text.roman(lv + 1) + ": ПКМ по мобу", Text.EXP) : lv == 5 ? Text.of("Выше некуда", Text.GOLD) : Text.of("Следующий за " + Text.num(k.exp[lv]) + " опыта", Text.GRAY))));
+        }
         for (int i = 0; i < Rules.WAVE; i++) {
             int slot = 6 + i / 3 * 9 + i % 3, n = i;
             if (i >= s.wave.size()) {

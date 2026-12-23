@@ -353,7 +353,7 @@ public final class Valley {
         List<int[]> put = new ArrayList<>();
         for (int i = 0; i < 5200; i++) {
             int x = v.x0 + 5 + (int) (hash(i, 1, 0, 101) * (v.w - 10)), z = v.z0 + 5 + (int) (hash(i, 2, 0, 101) * (v.d - 10));
-            if (x > -7 && x < AXIS * 2 + 6 && z > -8 && z < 41) continue;
+            if (x > -7 && x < AXIS * 2 + 6 && z > -8 && z < 47) continue;
             int h = height(x, z);
             String g = Blocks.name(v.get(x, h, z));
             if (!g.equals("grass_block") && !g.equals("moss_block") && !g.equals("coarse_dirt") && !g.equals("snow_block")) continue;
@@ -381,9 +381,11 @@ public final class Valley {
             Plants.rock(v, x, height(x, z) + 0.4, z, 1 + hash(i, 3, 0, 111) * 2, i + 200);
         }
         // пара деревьев на берегу у замков
-        Plants.cherry(v, 51, GROUND + 1, 7, 301);
-        Plants.cherry(v, AXIS * 2 - 1 - 51, GROUND + 1, 7, 302);
-        Plants.birch(v, 52, GROUND + 1, 15, 303);
-        Plants.birch(v, AXIS * 2 - 1 - 52, GROUND + 1, 15, 304);
+        Plants.cherry(v, 50, height(50, -8) + 1, -8, 301);
+        Plants.cherry(v, AXIS * 2 - 1 - 50, height(AXIS * 2 - 1 - 50, -8) + 1, -8, 302);
+        Plants.birch(v, 52, GROUND + 1, 6, 303);
+        Plants.birch(v, AXIS * 2 - 1 - 52, GROUND + 1, 6, 304);
+        Plants.birch(v, 52, GROUND + 1, 14, 305);
+        Plants.birch(v, AXIS * 2 - 1 - 52, GROUND + 1, 14, 306);
     }
 }

@@ -32,6 +32,9 @@ public final class Towers {
     private static final Color[] CLOTH = {Color.fromRGB(0x3355DD), Color.fromRGB(0xCC2F2F)};
     private static final String[] SKINS = {"steve", "alex", "ari", "efe", "kai", "makena", "noor", "sunny", "zuri"};
 
+    /** Эти блоки светятся сами. */
+    private static final java.util.regex.Pattern GLOW = java.util.regex.Pattern.compile("shroomlight|magma|lantern|froglight|glass|blue_ice|slime|lime_concrete");
+
     private static final class Piece {
         final Part part;
         final BlockDisplay e;
@@ -51,7 +54,7 @@ public final class Towers {
         final List<Entity> guards = new ArrayList<>();
         final List<Entity> beasts = new ArrayList<>();
         int rise = -1, busyUntil;
-        double turn = Math.random() * 6;
+        double turn = Math.random() * 6, pivot;
 
         Site(Game.Built w, int team) {
             this.w = w;
@@ -80,7 +83,7 @@ public final class Towers {
             if (clock % 10 == w.id % 10) for (Piece p : pieces) if (p.part.motion() == Motion.SPIN) {
                 p.e.setInterpolationDelay(0);
                 p.e.setInterpolationDuration(10);
-                p.e.setTransformationMatrix(form(p.part, turn, 0, 0));
+                p.e.setTransformationMatrix(form(p.part, turn, 0, lift(p.part)));
             }
             if (clock % 10 == w.id % 10) turn += 0.42;
             if (busyUntil > 0 && clock > busyUntil) { // врагов давно нет: опускают луки
@@ -112,22 +115,28 @@ public final class Towers {
         }
 
         void dress() {
-            double pivot = 0;
+            pivot = 0;
             for (Part p : model.parts) if (p.motion() == Motion.AIM) {
                 pivot = p.y();
                 break;
             }
             for (Part p : model.parts) {
                 boolean aim = p.motion() == Motion.AIM;
-                Location l = center.clone().add(0, aim ? pivot : 0, 0);
-                BlockDisplay e = fx.block(l, cache.computeIfAbsent(p.block(), Fx::data), form(p, turn, 0, aim ? -pivot : 0));
+                // часть стоит на своей высоте: свет игра берёт из блока, где она стоит, и внутри башни она была бы чёрной
+                Location l = center.clone().add(0, aim ? pivot : p.y(), 0);
+                BlockDisplay e = fx.block(l, cache.computeIfAbsent(p.block(), Fx::data), form(p, turn, 0, lift(p)));
                 e.setTeleportDuration(aim ? 4 : 0);
-                if (p.block().contains("shroomlight") || p.block().contains("magma") || p.block().contains("lantern")) e.setBrightness(new Display.Brightness(15, 15));
+                if (GLOW.matcher(p.block()).find()) e.setBrightness(new Display.Brightness(15, 15));
                 if (aim) e.setRotation(face(), 0);
                 pieces.add(new Piece(p, e));
             }
             for (TowerModel.Guard g : model.guards) guards.add(man(g));
             a.world.spawnParticle(Particle.HAPPY_VILLAGER, center.clone().add(0, 2, 0), 14, 1, 1.4, 1, 0);
+        }
+
+        /** На сколько опустить часть относительно точки, в которой она стоит. */
+        double lift(Part p) {
+            return p.motion() == Motion.AIM ? -pivot : -p.y();
         }
 
         /** Куда смотрит башня, пока врагов нет: на ближайшую дорогу. */
@@ -172,33 +181,38 @@ public final class Towers {
 
         /** Отдача: части, которые целятся, дёргаются назад и возвращаются. */
         void kick(double by) {
-            double pivot = pieces.isEmpty() ? 0 : pieces.get(0).part.y();
             for (Piece p : pieces) if (p.part.motion() == Motion.AIM) {
                 p.e.setInterpolationDelay(0);
                 p.e.setInterpolationDuration(1);
-                p.e.setTransformationMatrix(form(p.part, 0, -by, -pivot));
+                p.e.setTransformationMatrix(form(p.part, 0, -by, lift(p.part)));
             }
             fx.later(2, () -> {
                 for (Piece p : pieces) if (p.part.motion() == Motion.AIM && p.e.isValid()) {
                     p.e.setInterpolationDelay(0);
                     p.e.setInterpolationDuration(6);
-                    p.e.setTransformationMatrix(form(p.part, 0, 0, -pivot));
+                    p.e.setTransformationMatrix(form(p.part, 0, 0, lift(p.part)));
                 }
             });
         }
 
+        /** Насколько молоту падать: самая нижняя его часть должна лечь на пол башни. */
+        double drop() {
+            double low = 99;
+            for (Piece p : pieces) if (p.part.motion() == Motion.HAMMER) low = Math.min(low, p.part.y() - p.part.sy() / 2);
+            return low - 1.02;
+        }
+
         void hammer() {
             for (Piece p : pieces) if (p.part.motion() == Motion.HAMMER) {
-                double low = Math.min(p.part.y() - 1.3, model.muzzle + 3);
                 p.e.setInterpolationDelay(0);
                 p.e.setInterpolationDuration(2);
-                p.e.setTransformationMatrix(form(p.part, 0, 0, -low));
+                p.e.setTransformationMatrix(form(p.part, 0, 0, lift(p.part) - drop()));
             }
             fx.later(4, () -> {
                 for (Piece p : pieces) if (p.part.motion() == Motion.HAMMER && p.e.isValid()) {
                     p.e.setInterpolationDelay(0);
                     p.e.setInterpolationDuration(16);
-                    p.e.setTransformationMatrix(form(p.part, 0, 0, 0));
+                    p.e.setTransformationMatrix(form(p.part, 0, 0, lift(p.part)));
                 }
             });
         }
@@ -294,7 +308,7 @@ public final class Towers {
             m.setGravity(false);
             m.setSilent(true);
             m.setCollidable(false);
-            m.setRemoveWhenFarAway(false);
+            m.setPersistenceRequired(true);
         }));
     }
 

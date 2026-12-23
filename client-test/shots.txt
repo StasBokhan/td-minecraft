@@ -1,4 +1,6 @@
 # Сценарий снимков: по одной команде на строку (см. ShotRunner)
+size 1280 720
+scale 2
 ms 5000
 chunks 60000
 shot join
@@ -6,6 +8,25 @@ use
 ms 900
 shot startmenu
 close
+f1
+cmd fill 4 63 0 39 63 2 green_terracotta replace moss_block
+cmd fill 2 63 7 40 63 9 mossy_cobblestone replace moss_block
+cmd fill 8 63 19 46 63 21 green_concrete_powder replace moss_block
+cmd fill 8 63 31 37 63 33 podzol replace moss_block
+cmd fillbiome 67 60 0 116 70 34 minecraft:forest
+cmd tp @s 24 88 40 180 48
+ms 3000
+chunks 60000
+shot pads
+cmd tp @s 92 88 40 180 48
+ms 3000
+chunks 60000
+shot pads_forest
+cmd tp @s 24 78 29 -90 14
+ms 2000
+chunks 30000
+shot gate
+f1
 cmd td start
 ms 2500
 chunks 60000
@@ -16,67 +37,68 @@ cmd td build ARCHER 0 1 1
 cmd td build ARCHER 1 2 1
 cmd td build ARCHER 2 3 1
 cmd td build ARCHER 3 4 1
-cmd td build ARCHER 4 2 2
-cmd td build ARCHER 5 3 2
-cmd td build ARCHER 6 4 2
-cmd td build ARTILLERY 7 1 1
-cmd td build ARTILLERY 8 2 1
-cmd td build ARTILLERY 9 3 1
-cmd td build ARTILLERY 10 4 1
-cmd td build ARTILLERY 11 4 2
-cmd td build MAGE 34 1
-cmd td build MAGE 35 2
-cmd td build MAGE 36 3
-cmd td build MAGE 37 4
-cmd td build ICE 38 1
-cmd td build ICE 39 2
-cmd td build ICE 40 4
-cmd td build POISON 41 2
-cmd td build QUAKE 42 2
-cmd td build QUAKE 46 4
-cmd td build SORCERER 54 1
-cmd td build SORCERER 55 3 1
-cmd td build SORCERER 56 4 2
-cmd td build ZEUS 57 1
-cmd td build ZEUS 58 4 1
-cmd td build ZEUS 59 4 2
-cmd td build POISON 60 4 1
-cmd td build NECRO 25 1
-cmd td build TURRET 26 1
-cmd td build LEECH 27 1
-cmd td build TURRET 47 3 1
-cmd td build TURRET 48 3 2
-ms 3000
+cmd td build ARCHER 4 3 2
+cmd td build ARTILLERY 5 2 1
+cmd td build ARTILLERY 6 4 1
+cmd td build ARTILLERY 7 4 2
+cmd td build ICE 12 3
+cmd td build QUAKE 14 3
+cmd td build MAGE 16 4
+cmd td build ZEUS 18 4 1
+cmd td build SORCERER 20 4 2
+cmd td build TURRET 26 3 1
+cmd td build LEECH 27 2
+ms 3500
 chunks 60000
+cmd tp @s 7 69 6.5 160 8
 f1
-cmd tp @s 13 72 15 180 22
-ms 2500
-shot row1
-cmd tp @s 30 72 15 180 22
 ms 1500
-shot row1b
-cmd tp @s 20 71 31 180 22
+shot archers
+cmd tp @s 25 71 9 150 14
 ms 1500
-shot row2
-cmd tp @s 20 72 45 180 20
-ms 1500
-shot row3
-cmd tp @s 20 75 1 0 25
-ms 1500
-shot big
+shot guns
 cmd td send ZOMBIE 12 5
-ms 7000
-cmd tp @s 20 70 8.5 75 12
-ms 1500
-shot fight1
-ms 700
-shot fight2
-f1
-cmd tp @s 44 86 29 125 28
-ms 1000
-slot 1
 ms 1200
-shot overview
+cmd td send SKELETON 12 5
+ms 5000
+cmd tp @s 23 70 5 90 12
+ms 1000
+f1
+shot fight1
+ms 300
+shot fight2
+ms 300
+shot fight3
+f1
+cmd tp @s 30 80 14 110 38
+ms 1200
+shot fight_top
+f1
+cmd td send SILVERFISH 6 3
+cmd td send BLAZE 6 3
+cmd td send CREEPER 3 5
+cmd td send SLIME 3 2
+cmd td send WITCH 4 1
+cmd td send PIGMAN 6 5
+ms 4500
+cmd tp @s 12 69 5 90 6
+ms 1200
+shot zoo1
+ms 1500
+shot zoo2
+cmd td send GIANT 1 5
+ms 6000
+cmd tp @s 26 72 5 90 2
+ms 1000
+shot giant
+slot 1
+cmd tp @s 20 74 14 150 40
+ms 1500
+shot hammer
+use
+ms 900
+shot build
+close
 slot 2
 use
 ms 900
@@ -87,3 +109,28 @@ use
 ms 900
 shot bazaar
 close
+cmd td potion INFERNO 60
+ms 1500
+cmd tp @s 32 74 26 160 25
+ms 1500
+shot inferno
+cmd td stop
+ms 1500
+cmd td duel 77
+cmd td skip 700
+ms 6000
+f1
+cmd tp @s 58 110 60 180 38
+ms 2500
+chunks 60000
+shot duel_all
+cmd tp @s 20 84 42 180 38
+ms 2000
+chunks 60000
+shot duel_blue
+cmd tp @s 96 84 42 180 38
+ms 2000
+chunks 60000
+shot duel_red
+cmd mspt
+ms 500

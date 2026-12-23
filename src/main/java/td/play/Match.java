@@ -17,6 +17,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -70,7 +71,8 @@ public final class Match {
         p.setFlying(true);
         huds.put(p.getUniqueId(), new Hud(p, game, g));
         hotbar(s);
-        title(p, Text.bold(g.team == 0 ? "Ты за синих" : "Ты за красных", Text.TEAM[g.team]), Text.of("Построй башни у дороги: молотком по клеткам", Text.WHITE), 4000);
+        p.getInventory().setHeldItemSlot(0);
+        title(p, Text.bold(g.team == 0 ? "Ты за синих" : "Ты за красных", Text.TEAM[g.team]), Text.of("Молотком по клеткам: строй башни", Text.WHITE), 4000);
         return s;
     }
 
@@ -102,6 +104,10 @@ public final class Match {
         bar[1] = Items.of(Material.CHEST, Text.of("Войска", Text.GOLD), Text.of("ПКМ: собрать волну и отправить врагу", Text.GRAY), Text.of("ЛКМ: послать ту же волну ещё раз", Text.GRAY));
         bar[2] = Items.of(Material.STONE_BRICKS, Text.of("Лавка замка", Text.GOLD), Text.of("Шахта, лук и зелья", Text.GRAY));
         bar[3] = Items.of(Material.BOW, Text.line(Text.GOLD, "Лук ", Text.WHITE, Text.roman(s.g.bow + 1)), Text.of("Стреляй по мобам на своей дороге", Text.GRAY));
+        bar[3].editMeta(m -> { // с бесконечностью стрела не тратится
+            m.addEnchant(Enchantment.INFINITY, 1, true);
+            m.setEnchantmentGlintOverride(false);
+        });
         if (s.potion != null) bar[4] = bottle(s.potion);
         bar[7] = new ItemStack(Material.ARROW);
         bar[8] = Items.of(Material.CLOCK, Text.of("Матч", Text.GOLD), Text.of("Начать бой раньше или сдаться", Text.GRAY));
@@ -257,7 +263,7 @@ public final class Match {
 
     private void phase() {
         switch (phase) {
-            case PLAY -> all(Text.bold("Бой!", Text.GOLD), Text.of("Собери волну в сундуке и отправь её врагу", Text.WHITE), Sound.EVENT_RAID_HORN);
+            case PLAY -> all(Text.bold("Бой!", Text.GOLD), Text.of("Собери волну в сундуке и отправь", Text.WHITE), Sound.EVENT_RAID_HORN);
             case ARMA -> {
                 arena.world.setTime(13200);
                 all(Text.bold("Армагеддон", Text.BAD), Text.of(game.arma.text, Text.WHITE), Sound.ENTITY_ENDER_DRAGON_GROWL);

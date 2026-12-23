@@ -56,6 +56,7 @@ public class ShotRunner implements FabricClientGameTest {
 		}
 
 		LOG.info("Зашли на сервер");
+		c.getInput().resizeWindow(width, height);
 
 		for (String raw : script) {
 			String line = raw.strip();
@@ -96,6 +97,7 @@ public class ShotRunner implements FabricClientGameTest {
 			case "size" -> {
 				width = Integer.parseInt(a[0]);
 				height = Integer.parseInt(a[1]);
+				c.getInput().resizeWindow(width, height);
 			}
 			case "shot" -> c.takeScreenshot(TestScreenshotOptions.of(arg).withSize(width, height));
 			case "f1" -> {
@@ -106,6 +108,19 @@ public class ShotRunner implements FabricClientGameTest {
 				mc.player.setYRot(Float.parseFloat(a[0]));
 				mc.player.setXRot(Float.parseFloat(a[1]));
 			});
+			case "scale" -> c.runOnClient(mc -> {
+				mc.options.guiScale().set(Integer.parseInt(arg));
+				mc.resizeGui();
+			});
+			case "sneak" -> {
+				if (arg.equals("on")) {
+					c.getInput().holdKey(o -> o.keyShift);
+				} else {
+					c.getInput().releaseKey(o -> o.keyShift);
+				}
+
+				c.waitTicks(2);
+			}
 			case "slot" -> {
 				c.getInput().pressKey(o -> o.keyHotbarSlots[Integer.parseInt(arg) - 1]);
 				c.waitTicks(2);

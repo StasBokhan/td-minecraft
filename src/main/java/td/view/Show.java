@@ -40,7 +40,7 @@ public final class Show {
         dolls = new Dolls(a, game);
         towers = new Towers(a, dolls, fx);
         for (int t = 0; t < 2; t++) for (int i = 0; i < 2; i++) {
-            Location l = new Location(a.world, Valley.worldX(t, 39.6), Valley.GROUND + 12, i == 0 ? 26.5 : 31.5, t == 0 ? 90 : -90, 10);
+            Location l = new Location(a.world, Valley.worldX(t, 41.2), Valley.GROUND + 13, i == 0 ? 28 : 30, t == 0 ? 90 : -90, 10);
             guards[t][i] = towers.person(l, t, Material.BOW, t * 2 + i + 4);
         }
     }

@@ -26,6 +26,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRecipeDiscoverEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -122,14 +123,12 @@ public final class Events implements Listener {
 
     @EventHandler
     public void bow(EntityShootBowEvent e) {
-        if (!(e.getEntity() instanceof Player p)) return;
-        e.setConsumeItem(false);
+        if (!(e.getEntity() instanceof Player)) return;
         if (e.getProjectile() instanceof AbstractArrow a) {
             a.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
             a.setPersistent(false);
             a.setLifetimeTicks(1100);
         }
-        Bukkit.getScheduler().runTask(plugin, p::updateInventory);
     }
 
     @EventHandler
@@ -163,6 +162,12 @@ public final class Events implements Listener {
     @EventHandler
     public void drop(PlayerDropItemEvent e) {
         keep(e.getPlayer(), e);
+    }
+
+    /** Книга рецептов в игре не нужна, а её всплывающие окна мешают. */
+    @EventHandler
+    public void recipe(PlayerRecipeDiscoverEvent e) {
+        e.setCancelled(true);
     }
 
     @EventHandler

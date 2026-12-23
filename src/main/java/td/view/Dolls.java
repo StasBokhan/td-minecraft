@@ -328,7 +328,7 @@ public final class Dolls {
                 e.setInvulnerable(true);
                 e.setCollidable(false);
                 e.setGravity(false);
-                e.setRemoveWhenFarAway(false);
+                e.setPersistenceRequired(true);
                 e.setCanPickupItems(false);
                 e.lockFreezeTicks(true);
                 e.setCustomNameVisible(true);
