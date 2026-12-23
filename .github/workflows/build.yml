@@ -91,10 +91,11 @@ jobs:
       - name: Двое людей в одном матче
         run: |
           cp -r client-test client-test-b
-          (cd client-test-b && ./gradlew shots -Pscript=duo-b.txt -Pdir=run-b -Pdistance=6 --stacktrace > ../duo-b.log 2>&1) &
-          b=$!
-          (cd client-test && ./gradlew shots -Pscript=duo-a.txt -Pdir=run-a -Pdistance=6 --stacktrace)
-          wait $b || { cat duo-b.log; exit 1; }
+          (cd client-test && ./gradlew shots -Pscript=duo-a.txt -Pdir=run-a -Pdistance=6 --stacktrace > ../duo-a.log 2>&1) &
+          a=$!
+          sleep 30 # первый должен зайти раньше: он попадёт к синим
+          (cd client-test-b && ./gradlew shots -Pscript=duo-b.txt -Pdir=run-b -Pdistance=6 --stacktrace)
+          wait $a || { cat duo-a.log; exit 1; }
       - name: Остановить сервер
         if: always()
         run: |
@@ -129,20 +130,22 @@ jobs:
         with:
           name: td-server
           path: out
-      - name: Запустить START.bat дважды, как человек
+      - name: Запустить START.bat, как человек
         shell: pwsh
         run: |
-          # путь с пробелом и кириллицей, как на настоящем рабочем столе
-          $dir = Join-Path $env:RUNNER_TEMP 'Рабочий стол\Мой сервер'
-          New-Item -ItemType Directory -Force (Split-Path $dir) | Out-Null
-          Move-Item out\td-server $dir
-          Set-Location -LiteralPath $dir
           # обычное окружение: без Java и без модулей PowerShell 7
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'java.exe')) }) -join ';'
           $env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
-          Set-Content empty.txt ''
+          $root = $PWD
 
-          function Start-Game([string]$arguments) {
+          function Start-Game([string]$title, [string]$dir, [string]$arguments) {
+            Write-Host "=== $title"
+            if (-not (Test-Path $dir)) {
+              New-Item -ItemType Directory -Force (Split-Path $dir) | Out-Null
+              Copy-Item $root\out\td-server $dir -Recurse
+            }
+            Set-Location -LiteralPath $dir
+            Set-Content empty.txt ''
             Remove-Item logs -Recurse -Force -ErrorAction SilentlyContinue
             $p = Start-Process cmd.exe -ArgumentList '/c', "START.bat $arguments" -PassThru -RedirectStandardInput empty.txt -RedirectStandardOutput window.txt -RedirectStandardError errors.txt
             for ($i = 0; $i -lt 300 -and -not $p.HasExited; $i++) {
@@ -152,17 +155,18 @@ jobs:
             $log = if (Test-Path logs\latest.log) { Get-Content logs\latest.log -Raw -Encoding utf8 } else { '' }
             Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
             $p.WaitForExit(20000) | Out-Null
-            Get-Content window.txt -Encoding utf8 | Out-Host
+            $script:said = Get-Content window.txt -Raw -Encoding utf8
+            Write-Host $said
             Get-Content errors.txt -Encoding utf8 | Out-Host
             if ($log -notmatch 'Done \(') { throw 'Сервер не запустился' }
             if ($log -notmatch 'башен проверено') { throw 'Игра не включилась' }
           }
 
-          Write-Host '=== Первый запуск'
-          Start-Game '-AcceptEula -NoUpdate'
-          Write-Host '=== Второй запуск'
-          Start-Game ''
-          if ((Get-Content window.txt -Raw -Encoding utf8) -match 'Скачиваю') { throw 'Второй запуск снова всё скачивает' }
+          $desktop = Join-Path $env:RUNNER_TEMP 'Desktop\td-server'
+          Start-Game 'Первый запуск' $desktop '-AcceptEula -NoUpdate'
+          Start-Game 'Второй запуск' $desktop ''
+          if ($said -match 'Скачиваю') { throw 'Второй запуск снова всё скачивает' }
+          Start-Game 'Папка с пробелом и русскими буквами' (Join-Path $env:RUNNER_TEMP 'Рабочий стол\Мой сервер') '-AcceptEula -NoUpdate'
 
           Write-Host '=== Запуск прямо из архива, без распаковки'
           $alone = Join-Path $env:RUNNER_TEMP 'alone'
@@ -170,7 +174,7 @@ jobs:
           Copy-Item START.bat $alone
           Start-Process cmd.exe -ArgumentList '/c', "$alone\START.bat" -Wait -RedirectStandardInput empty.txt -RedirectStandardOutput alone.txt
           $said = Get-Content alone.txt -Raw -Encoding utf8
-          $said
+          Write-Host $said
           if ($said -notmatch 'распакуй') { throw 'Нет подсказки про распаковку' }
 
   publish:

@@ -310,8 +310,14 @@ public final class Match {
 
     private void end() {
         over = 0;
+        List<Component> table = new ArrayList<>();
+        table.add(Text.of("Итоги матча", Text.GOLD));
+        for (int t = 0; t < 2; t++) for (Game.Gamer g : game.players) if (g.team == t)
+            table.add(Text.line(Text.TEAM[t], "■ " + g.name, Text.GRAY, "   убито ", Text.WHITE, String.valueOf(g.kills), Text.GRAY, "   отправлено ", Text.WHITE, String.valueOf(g.sent), Text.GRAY, "   урон замку ", Text.WHITE, Text.num(g.castle)));
         for (Session s : people.values()) {
             s.p.closeInventory();
+            huds.get(s.p.getUniqueId()).tick();
+            for (Component line : table) s.p.sendMessage(line);
             boolean draw = game.winner == 2, won = game.winner == s.g.team;
             title(s.p, draw ? Text.bold("Ничья", Text.WHITE) : won ? Text.bold("Победа!", Text.GOLD) : Text.bold("Замок пал", Text.BAD),
                 Text.line(Text.GRAY, "Убито ", Text.WHITE, String.valueOf(s.g.kills), Text.GRAY, ", отправлено ", Text.WHITE, String.valueOf(s.g.sent), Text.GRAY, ", урон замку ", Text.WHITE, Text.num(s.g.castle)), 9000);
