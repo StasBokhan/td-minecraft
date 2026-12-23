@@ -58,6 +58,7 @@ f1
 ms 40000
 cmd mspt
 ms 700
+cmd td expect foe 1 60
 cmd td expect life 0 99
 cmd gamemode spectator
 ms 500
@@ -92,6 +93,10 @@ ms 1500
 chunks 90000
 ms 1000
 shot medieval_6
+cmd time set 13200
+cmd tp @s 130 100 182 180 18
+ms 2500
+shot medieval_night
 f1
 cmd gamemode adventure
 cmd td stop
@@ -152,6 +157,7 @@ f1
 ms 40000
 cmd mspt
 ms 700
+cmd td expect foe 1 60
 cmd td expect life 1 99
 cmd gamemode spectator
 ms 500
@@ -186,6 +192,12 @@ ms 1500
 chunks 90000
 ms 1000
 shot cyber_6
+cmd time set 12700
+cmd weather thunder
+cmd tp @s 78 104 100 150 14
+ms 9000
+shot cyber_storm
+cmd weather clear
 f1
 cmd gamemode adventure
 cmd td stop
@@ -246,6 +258,7 @@ f1
 ms 40000
 cmd mspt
 ms 700
+cmd td expect foe 1 60
 cmd td expect life 1 99
 cmd gamemode spectator
 ms 500
@@ -280,6 +293,16 @@ ms 1500
 chunks 90000
 ms 1000
 shot ocean_6
+cmd tp @s 20 74 -6 180 2
+ms 9000
+shot ocean_7
+cmd tp @s 36 70 100 -20 -4
+ms 9000
+shot ocean_8
+cmd time set 13000
+cmd tp @s 40 80 96 -150 14
+ms 2500
+shot ocean_night
 f1
 cmd gamemode adventure
 cmd td stop

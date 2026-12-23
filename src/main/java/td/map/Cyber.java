@@ -52,7 +52,7 @@ public final class Cyber extends Realm {
     };
 
     private Cyber() {
-        super("cyber", "Киберпанк", "Эстакада над смогом ночного мегаполиса: неон, рекламные экраны, летающие машины и башни корпораций", "pearlescent_froglight", TRACK, AXIS, X0, 48, Z0, 150, D);
+        super("cyber", "Киберпанк", "Эстакада над смогом ночного мегаполиса: неон, рекламные экраны, летающие машины и башни корпораций", "beacon", TRACK, AXIS, X0, 48, Z0, 150, D);
         floor = 46;
         south = 200;
         north = -80;

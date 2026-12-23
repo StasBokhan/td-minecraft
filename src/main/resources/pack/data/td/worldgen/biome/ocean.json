@@ -16,15 +16,15 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#0a3a5c",
-    "minecraft:visual/fog_color": "#0d4a70",
+    "minecraft:visual/sky_color": "#0c4468",
+    "minecraft:visual/fog_color": "#0f5580",
     "minecraft:visual/water_fog_color": "#0b4266",
     "minecraft:visual/sky_light_factor": 0.0,
-    "minecraft:visual/ambient_light_color": "#1c3d52",
+    "minecraft:visual/ambient_light_color": "#2a5570",
     "minecraft:visual/star_brightness": 0.0,
     "minecraft:visual/cloud_color": "#00ffffff",
     "minecraft:visual/fog_start_distance": 14.0,
-    "minecraft:visual/fog_end_distance": 150.0,
+    "minecraft:visual/fog_end_distance": 170.0,
     "minecraft:audio/ambient_sounds": {
       "loop": "minecraft:ambient.underwater.loop"
     }

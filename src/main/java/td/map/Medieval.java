@@ -40,13 +40,13 @@ public final class Medieval extends Realm {
     private final short[] top = new short[w * D];
 
     private Medieval() {
-        super("medieval", "Средневековье", "Два королевства у пролива: дракон над пещерой, город за стеной, собор, поля и гавань с кораблями", "iron_sword", TRACK, AXIS, X0, 48, Z0, 114, D);
+        super("medieval", "Средневековье", "Два королевства у пролива: дракон над пещерой, город за стеной, собор, поля и гавань с кораблями", "dragon_head", TRACK, AXIS, X0, 48, Z0, 114, D);
         floor = 50;
         south = 195;
         north = -75;
         ceiling = 235;
         time = 10400;
-        look = new Point(GX + 0.5, YARD + 31, GZ + 11, 66, 27);
+        look = new Point(GX - 4, YARD + 31, GZ + 9, 82, 29);
         rest = new Point(AXIS, SEA + 10, 160, 180, 0);
         sky = new Point(GX + 0.5, YARD + 34, GZ - 16, 0, 0);
         guards = new Point[] {new Point(GX - 2.5, YARD + 16, GZ - 0.6, 0, 10), new Point(GX + 3.5, YARD + 16, GZ - 0.6, 0, 10)};

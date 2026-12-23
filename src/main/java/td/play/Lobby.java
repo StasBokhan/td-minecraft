@@ -149,7 +149,7 @@ public final class Lobby {
         run(o);
         for (int t = 0; t < 2; t++) for (int i = 0; i < side.get(t).size(); i++) match.seat(side.get(t).get(i), match.game.players.get(t * size + i));
         boolean bots = side.get(0).isEmpty() || side.get(1).isEmpty();
-        Component text = Text.line(Text.GOLD, "Матч начался. ", Text.GRAY, "Карта: " + arena.map.title + ", темп: " + pricing.title.toLowerCase() + ", Армагеддон: " + arma.title.toLowerCase() + (bots ? ", соперник: " + Bot.LEVELS[level].title().toLowerCase() + " бот" : "") + ".");
+        Component text = Text.line(Text.GOLD, "Матч начался. ", Text.GRAY, "Карта: " + arena.map.title + ", темп: " + pricing.title.toLowerCase() + ", Армагеддон: " + arma.title.toLowerCase() + (bots ? ", соперник: бот «" + Bot.LEVELS[level].title() + "»" : "") + ".");
         for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(text);
     }
 

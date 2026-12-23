@@ -46,8 +46,13 @@ final class Nightmare {
     private <T> void ask(Supplier<T> job, Consumer<T> then) {
         if (S.o.mind == null) then.accept(job.get());
         else S.o.mind.execute(() -> {
-            T r = job.get();
-            done.add(() -> then.accept(r));
+            try {
+                T r = job.get();
+                done.add(() -> then.accept(r));
+            } catch (RuntimeException e) { // из-за сбоя в расчёте матч не останавливаем: бот просто посчитает заново
+                new IllegalStateException("«Кошмар» сбился со счёта", e).printStackTrace();
+                done.add(() -> watching = scouting = planning = false);
+            }
         });
     }
 
