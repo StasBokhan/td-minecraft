@@ -95,8 +95,9 @@ try {
         if (-not $AcceptEula) {
             Say ''
             Say 'Чтобы запустить сервер, нужно принять лицензию Minecraft: https://aka.ms/MinecraftEULA' 'Yellow'
-            Say 'Нажми Y, если принимаешь. Любая другая клавиша закроет окно.' 'Yellow'
-            if ($Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown').VirtualKeyCode -ne 89) { exit 1 }
+            Say 'Нажми Y, если принимаешь, или N, чтобы выйти.' 'Yellow'
+            do { $key = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown').VirtualKeyCode } until ($key -in 89, 78)
+            if ($key -eq 78) { exit 1 }
         }
         Set-Content 'eula.txt' 'eula=true' -Encoding ASCII
     }
