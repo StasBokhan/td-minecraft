@@ -34,7 +34,7 @@ import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import td.core.Game;
-import td.map.Valley;
+import td.map.Islands;
 import td.ui.BazaarMenu;
 import td.ui.MatchMenu;
 import td.ui.Menu;
@@ -213,13 +213,13 @@ public final class Events implements Listener {
         e.setCancelled(true);
     }
 
-    /** Улетать за горы и под карту незачем: там пусто. */
+    /** Улетать далеко от островов незачем: там пусто. Кто упал с острова, возвращается наверх. */
     @EventHandler(ignoreCancelled = true)
     public void move(PlayerMoveEvent e) {
         Location l = e.getTo();
         if (l.getWorld() != lobby.arena.world || e.getPlayer().getGameMode() == org.bukkit.GameMode.CREATIVE) return;
-        double x = Math.max(-45, Math.min(Valley.AXIS * 2 + 45, l.getX())), z = Math.max(-45, Math.min(80, l.getZ())), y = Math.min(Valley.GROUND + 60, l.getY());
-        if (l.getY() < Valley.GROUND - 12) {
+        double x = Math.max(-60, Math.min(Islands.AXIS * 2 + 60, l.getX())), z = Math.max(-60, Math.min(170, l.getZ())), y = Math.min(310, l.getY());
+        if (l.getY() < Islands.VOID) {
             Session s = session(e.getPlayer());
             e.getPlayer().teleport(s == null ? lobby.arena.bridge() : lobby.arena.lookout(s.g.team));
         } else if (x != l.getX() || z != l.getZ() || y != l.getY()) e.setTo(new Location(l.getWorld(), x, y, z, l.getYaw(), l.getPitch()));

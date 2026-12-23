@@ -30,7 +30,7 @@ public final class Lobby {
     private final Map<UUID, Integer> teams = new HashMap<>();
     // настройки следующего матча
     public int level = 1;
-    public Rules.Pricing pricing = Rules.Pricing.DOUBLE;
+    public Rules.Pricing pricing = Rules.Pricing.NORMAL;
     public Rules.Arma arma = Rules.Arma.RANDOM;
 
     public Lobby(Plugin plugin, Arena arena) {

@@ -6,8 +6,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Геометрия одной дороги: ломаная с шириной и клетки под башни вокруг неё.
- * Координаты в блоках. Вторая дорога на карте такая же, только отражена.
+ * Геометрия одной дороги: плавная линия с шириной и клетки под башни вокруг неё.
+ * Координаты в блоках: x на восток, y на юг. Вторая дорога на карте такая же, только отражена.
  */
 public final class Track {
     /** Клетка под башню: угол и сторона. */
@@ -16,66 +16,90 @@ public final class Track {
         public double cy() { return y + size / 2.0; }
     }
 
-    private record Seg(double x, double y, double dx, double dy, double from, double length) {}
-
     public final String id, title;
-    public final int width, height, road;
-    public final double[][] points;
+    /** Ширина дороги, блоков. */
+    public final int road;
     public final List<Spot> spots;
     /** Длина дороги и число точек с шагом полблока. */
     public final double length;
     public final int n;
     public final float[] px, py;
-    private final List<Seg> segs = new ArrayList<>();
     private final Map<Long, byte[]> reach = new ConcurrentHashMap<>();
 
-    public Track(String id, String title, int width, int height, int road, double[][] points, List<Spot> spots) {
+    /** Дорога проходит через все точки points, повороты между ними сглаживаются. */
+    public Track(String id, String title, int road, double[][] points, List<Spot> spots) {
         this.id = id;
         this.title = title;
-        this.width = width;
-        this.height = height;
         this.road = road;
-        this.points = points;
         this.spots = List.copyOf(spots);
-        double len = 0;
-        for (int i = 0; i < points.length - 1; i++) {
-            double dx = points[i + 1][0] - points[i][0], dy = points[i + 1][1] - points[i][1], l = Math.hypot(dx, dy);
-            segs.add(new Seg(points[i][0], points[i][1], dx / l, dy / l, len, l));
-            len += l;
-        }
-        length = len;
+        List<double[]> c = curve(points);
+        double[] from = new double[c.size()];
+        for (int i = 1; i < from.length; i++) from[i] = from[i - 1] + Math.hypot(c.get(i)[0] - c.get(i - 1)[0], c.get(i)[1] - c.get(i - 1)[1]);
+        double len = from[from.length - 1];
         n = (int) Math.round(len * 2) + 1;
+        length = (n - 1) / 2.0;
         px = new float[n];
         py = new float[n];
-        for (int i = 0; i < n; i++) {
-            double[] p = at(i / 2.0);
-            px[i] = (float) p[0];
-            py[i] = (float) p[1];
+        for (int i = 0, k = 0; i < n; i++) {
+            double s = len * i / (n - 1);
+            while (k < from.length - 2 && from[k + 1] < s) k++;
+            double f = Math.min(1, (s - from[k]) / (from[k + 1] - from[k]));
+            px[i] = (float) (c.get(k)[0] + (c.get(k + 1)[0] - c.get(k)[0]) * f);
+            py[i] = (float) (c.get(k)[1] + (c.get(k + 1)[1] - c.get(k)[1]) * f);
         }
     }
 
-    /** Точка на осевой линии: x, y, направление dx, dy. */
+    /** Кривая Катмулла и Рома через заданные точки: не выпрыгивает на поворотах и не делает петель. */
+    private static List<double[]> curve(double[][] p) {
+        int m = p.length;
+        double[][] q = new double[m + 2][];
+        System.arraycopy(p, 0, q, 1, m);
+        q[0] = new double[] {2 * p[0][0] - p[1][0], 2 * p[0][1] - p[1][1]};
+        q[m + 1] = new double[] {2 * p[m - 1][0] - p[m - 2][0], 2 * p[m - 1][1] - p[m - 2][1]};
+        List<double[]> out = new ArrayList<>();
+        for (int i = 1; i < m; i++) {
+            double t1 = root(q[i - 1], q[i]), t2 = t1 + root(q[i], q[i + 1]), t3 = t2 + root(q[i + 1], q[i + 2]);
+            int k = (int) Math.max(2, Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) * 10);
+            for (int j = 0; j < k; j++) {
+                double t = t1 + (t2 - t1) * j / k;
+                double[] a = blend(q[i - 1], q[i], 0, t1, t), b = blend(q[i], q[i + 1], t1, t2, t), c = blend(q[i + 1], q[i + 2], t2, t3, t);
+                out.add(blend(blend(a, b, 0, t2, t), blend(b, c, t1, t3, t), t1, t2, t));
+            }
+        }
+        out.add(p[m - 1]);
+        return out;
+    }
+
+    private static double root(double[] a, double[] b) {
+        return Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1]));
+    }
+
+    private static double[] blend(double[] a, double[] b, double from, double to, double t) {
+        double k = (t - from) / (to - from);
+        return new double[] {a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k};
+    }
+
+    /** Точка на осевой линии: x, y, направление dx, dy. До начала и после конца дорога продолжается прямо. */
     public double[] at(double s) {
-        Seg g = segs.get(0);
-        for (Seg q : segs) {
-            if (s >= q.from) g = q;
-            else break;
-        }
-        double d = s - g.from;
-        return new double[] {g.x + g.dx * d, g.y + g.dy * d, g.dx, g.dy};
-    }
-
-    /** Точка со скруглёнными поворотами и сдвигом side поперёк дороги: по ней ходят мобы. */
-    public double[] smooth(double s, double side) {
-        double[] p = at(Math.max(-3, s - 1.6)), q = at(Math.min(length + 0.1, s + 1.6));
-        double dx = q[0] - p[0], dy = q[1] - p[1], h = Math.hypot(dx, dy);
-        if (h == 0) h = 1;
+        double q = Math.max(0, Math.min(length, s)) * 2;
+        int i = Math.min(n - 2, (int) q);
+        double dx = px[i + 1] - px[i], dy = py[i + 1] - py[i], h = Math.hypot(dx, dy), f = q - i, over = s < 0 ? s : Math.max(0, s - length);
         dx /= h;
         dy /= h;
-        return new double[] {(p[0] + q[0]) / 2 - dy * side, (p[1] + q[1]) / 2 + dx * side, dx, dy};
+        return new double[] {px[i] + (px[i + 1] - px[i]) * f + dx * over, py[i] + (py[i + 1] - py[i]) * f + dy * over, dx, dy};
     }
 
-    /** Ближайшее место дороги к точке: {сколько блоков от начала, расстояние}. Нужно для зелий. */
+    /** Точка со сдвигом side поперёк дороги: по ней ходят мобы. Направление сглажено, чтобы на поворотах никто не дёргался. */
+    public double[] smooth(double s, double side) {
+        double[] p = at(s - 1.2), q = at(s + 1.2);
+        double dx = q[0] - p[0], dy = q[1] - p[1], h = Math.hypot(dx, dy);
+        dx /= h;
+        dy /= h;
+        double[] c = at(s);
+        return new double[] {c[0] - dy * side, c[1] + dx * side, dx, dy};
+    }
+
+    /** Ближайшее место дороги к точке: {сколько блоков от начала, расстояние}. */
     public double[] nearest(double x, double y) {
         int b = 0;
         double bd = 1e9;
@@ -102,24 +126,36 @@ public final class Track {
         });
     }
 
-    public static final Track VALLEY = valley();
+    /** Клетки: угол и сторона, по порядку от портала к замку. */
+    private static final int[][] SPOTS = {
+        {8, 7, 3}, {8, 19, 3}, {13, 7, 3}, {18, 7, 3}, {17, 20, 5}, {23, 7, 3}, {24, 20, 3}, {28, 7, 3}, {29, 19, 3}, {49, 6, 3}, {55, 18, 5},
+        {55, 6, 3}, {60, 6, 3}, {62, 18, 3}, {65, 6, 3}, {67, 18, 3}, {72, 19, 3}, {74, 5, 5}, {77, 20, 3}, {81, 8, 3}, {86, 10, 3}, {91, 13, 3},
+        {95, 18, 3}, {84, 27, 5}, {99, 23, 3}, {100, 29, 3}, {89, 34, 3}, {101, 34, 3}, {101, 40, 3}, {100, 46, 3}, {85, 41, 5}, {97, 51, 3},
+        {93, 56, 3}, {83, 48, 3}, {84, 62, 5}, {78, 51, 3}, {79, 63, 3}, {74, 64, 3}, {69, 50, 5}, {69, 64, 3}, {64, 64, 3}, {64, 52, 3},
+        {42, 65, 3}, {37, 65, 3}, {35, 50, 5}, {31, 65, 3}, {30, 52, 3}, {24, 52, 3}, {19, 53, 3}, {20, 66, 5}, {14, 55, 3}, {9, 58, 3}, {15, 69, 3},
+        {2, 60, 5}, {12, 88, 3}, {1, 94, 3}, {2, 99, 5}, {16, 93, 3}, {9, 103, 3}, {14, 106, 3}, {21, 96, 3}, {19, 108, 3}, {24, 109, 3},
+        {26, 94, 5}, {30, 109, 3}, {53, 109, 3}, {56, 97, 3}, {58, 111, 5}, {61, 98, 3}, {65, 110, 3}, {70, 109, 3}, {67, 94, 5}, {74, 96, 3},
+        {75, 108, 3},
+    };
 
-    private static Track valley() {
+    public static final Track ISLANDS = islands();
+
+    private static Track islands() {
+        List<double[]> p = new ArrayList<>(List.of(new double[][] {{3, 14.5}, {12, 14.5}, {22, 15.1}, {33, 14.5}, {48, 14.5}, {56, 13.5}, {66, 13.3}, {74, 14.5}}));
+        bend(p, 74, 37, 22.5, -90, 90);
+        p.addAll(List.of(new double[][] {{62, 59.5}, {47, 59.5}, {38, 60.5}, {28, 59.5}}));
+        bend(p, 28, 82, 22.5, -90, -270);
+        p.addAll(List.of(new double[][] {{37, 104.5}, {53, 104.5}, {63, 105.9}, {74, 103.7}, {82, 104.4}, {88, 104.5}}));
         List<Spot> s = new ArrayList<>();
-        row(s, 4, 37, 0);
-        row(s, 2, 38, 7);
-        for (int x : new int[] {2, 18, 34}) s.add(new Spot(x, 10, 5));
-        for (int x : new int[] {8, 11, 14, 24, 27, 30}) s.add(new Spot(x, 12, 3));
-        row(s, 8, 44, 19);
-        for (int x : new int[] {9, 25}) s.add(new Spot(x, 22, 5));
-        for (int x : new int[] {15, 18, 21, 31, 34}) s.add(new Spot(x, 24, 3));
-        row(s, 8, 35, 31);
-        for (int y : new int[] {3, 6, 9, 12, 15}) s.add(new Spot(45, y, 3));
-        for (int y : new int[] {16, 19, 22, 25, 28}) s.add(new Spot(0, y, 3));
-        return new Track("valley", "Долина", 48, 34, 4, new double[][] {{1, 5}, {43, 5}, {43, 17}, {5, 17}, {5, 29}, {39, 29}}, s);
+        for (int[] q : SPOTS) s.add(new Spot(q[0], q[1], q[2]));
+        return new Track("islands", "Острова", 5, p.toArray(new double[0][]), s);
     }
 
-    private static void row(List<Spot> s, int from, int to, int y) {
-        for (int x = from; x <= to; x += 3) s.add(new Spot(x, y, 3));
+    /** Поворот по дуге: центр, радиус, углы в градусах. Первая точка дуги уже есть в списке. */
+    private static void bend(List<double[]> p, double x, double y, double r, double from, double to) {
+        for (int i = 1; i <= 6; i++) {
+            double a = Math.toRadians(from + (to - from) * i / 6);
+            p.add(new double[] {x + r * Math.cos(a), y + r * Math.sin(a)});
+        }
     }
 }

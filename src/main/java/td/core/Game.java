@@ -47,7 +47,7 @@ public final class Game {
     public record Seat(int team, boolean bot, int level, String name) {}
 
     public static final class Options {
-        public Track track = Track.VALLEY;
+        public Track track = Track.ISLANDS;
         public Rules.Pricing pricing = Rules.Pricing.DOUBLE;
         public Rules.Arma arma = Rules.Arma.RANDOM;
         public int seed = (int) System.nanoTime();
@@ -556,7 +556,7 @@ public final class Game {
     private Unit spawn(int team, Mob k, int lv, int owner) {
         Unit m = new Unit(ids++, team, k, lv, owner);
         m.hp = m.max = k.hp[lv - 1];
-        m.side = (rnd() - 0.5) * 2.4;
+        m.side = (rnd() - 0.5) * (track.road - 1.3);
         m.summonAt = t + Rules.ticks(Rules.GIANT_SUMMON);
         teams[team].mobs.add(m);
         return m;
@@ -606,13 +606,13 @@ public final class Game {
         }
         events.add(new Ev(Ev.Type.DIE, T.id).unit(m).coins(coins).player(by));
         if (m.kind.split && m.gen < m.lv) {
-            double hp = m.max * Rules.SPLIT;
+            double hp = m.max * Rules.SPLIT, edge = track.road / 2.0 - 0.5;
             for (int i = 0; i < 2; i++) {
                 Unit h = spawn(T.id, m.kind, m.lv, m.owner);
                 h.gen = m.gen + 1;
                 h.hp = h.max = hp;
                 h.givesExp = false;
-                placed(h, Math.max(0, m.s - 0.3 + i * 0.5), Math.max(-1.6, Math.min(1.6, m.side + (i == 1 ? 0.6 : -0.6))));
+                placed(h, Math.max(0, m.s - 0.3 + i * 0.5), Math.max(-edge, Math.min(edge, m.side + (i == 1 ? 0.7 : -0.7))));
                 h.slow = m.slow;
                 h.ignited = m.ignited;
             }
@@ -671,7 +671,7 @@ public final class Game {
                 for (int j = 0; j < 2; j++) {
                     Unit z = spawn(T.id, Mob.ZOMBIE, m.lv, m.owner);
                     z.givesExp = false;
-                    placed(z, Math.max(0, m.s - 0.5), j == 1 ? 1.4 : -1.4);
+                    placed(z, Math.max(0, m.s - 0.5), j == 1 ? 1.7 : -1.7);
                 }
             }
             if (m.boss()) {
@@ -681,7 +681,7 @@ public final class Game {
                 }
                 if (t >= m.summonAt) {
                     m.summonAt = t + Rules.ticks(Rules.BOSS_SUMMONS);
-                    for (int j = 0; j < 2; j++) placed(spawn(T.id, Mob.SKELETON, 4, -1), Math.max(0, m.s - 1), j == 1 ? 1.4 : -1.4);
+                    for (int j = 0; j < 2; j++) placed(spawn(T.id, Mob.SKELETON, 4, -1), Math.max(0, m.s - 1), j == 1 ? 1.7 : -1.7);
                 }
                 if (m.s >= L) hitCastle(T, T.hp, m);
                 continue;
@@ -795,7 +795,7 @@ public final class Game {
                     for (int tr = 0; tr < 12; tr++) {
                         int n = (int) Math.floor(rnd() * track.n);
                         if ((cv[n] & 2) == 0) continue;
-                        Mine m = new Mine(ids++, w.id, w.owner, n / 2.0, (rnd() - 0.5) * 2.6, c.dmg, c.blast);
+                        Mine m = new Mine(ids++, w.id, w.owner, n / 2.0, (rnd() - 0.5) * (track.road - 1.4), c.dmg, c.blast);
                         T.mines.add(m);
                         break;
                     }

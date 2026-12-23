@@ -4,8 +4,8 @@ import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import td.core.Tower;
+import td.map.Islands;
 import td.map.TowerModel;
-import td.map.Valley;
 import td.play.Commands;
 import td.play.Events;
 import td.play.Lobby;
@@ -20,7 +20,7 @@ public final class TdPlugin extends JavaPlugin {
     public void onEnable() {
         try {
             long t = System.nanoTime();
-            Valley map = Valley.build();
+            Islands map = Islands.build();
             lobby = new Lobby(this, new Arena(ArenaWorld.create(map), map));
             int models = check();
             getLogger().info("Карта построена за " + (System.nanoTime() - t) / 1_000_000 + " мс, башен проверено: " + models);

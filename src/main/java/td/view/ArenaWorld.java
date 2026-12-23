@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
@@ -17,23 +18,27 @@ import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
-import td.map.Valley;
+import td.map.Islands;
 import td.map.Voxels;
 
 /** Мир арены. Каждый запуск сервера строится заново из кода, поэтому сломать его нельзя. */
 public final class ArenaWorld {
     private ArenaWorld() {}
 
-    public static World create(Valley map) throws IOException {
+    public static World create(Islands map) throws IOException {
         NamespacedKey key = new NamespacedKey("td", "arena");
         Path old = Bukkit.getServer().getLevelDirectory().resolve("dimensions").resolve("td").resolve("arena");
         if (Files.isDirectory(old)) wipe(old);
-        World w = new WorldCreator(key).generator(new Painter(map.v)).generateStructures(false).createWorld();
+        reach("td:arena");
+        World w = new WorldCreator(key).generator(new Painter(map)).generateStructures(false).createWorld();
         if (w == null) throw new IOException("Мир арены не создался");
         w.setAutoSave(false);
+        w.setViewDistance(16);
+        w.setSimulationDistance(12);
         w.setDifficulty(Difficulty.NORMAL);
         w.setGameRule(GameRules.ADVANCE_TIME, false);
         w.setGameRule(GameRules.ADVANCE_WEATHER, false);
@@ -57,6 +62,13 @@ public final class ArenaWorld {
         return w;
     }
 
+    /** Карта большая: мобов и башни видно дальше, чем сервер показывает обычно. Настройку читают при создании мира. */
+    @SuppressWarnings("deprecation")
+    private static void reach(String world) {
+        YamlConfiguration c = Bukkit.getServer().spigot().getSpigotConfig();
+        for (String k : new String[] {"players", "animals", "monsters", "misc", "display", "other"}) c.set("world-settings." + world + ".entity-tracking-range." + k, 200);
+    }
+
     /** Удаляет только папку мира, которую создал сам плагин в прошлый запуск. */
     private static void wipe(Path dir) throws IOException {
         Files.walkFileTree(dir, new SimpleFileVisitor<>() {
@@ -74,13 +86,18 @@ public final class ArenaWorld {
         });
     }
 
+    private static final Map<String, Biome> BIOMES = Map.of("pale_garden", Biome.PALE_GARDEN, "cherry_grove", Biome.CHERRY_GROVE, "snowy_slopes", Biome.SNOWY_SLOPES, "wooded_badlands", Biome.WOODED_BADLANDS,
+        "flower_forest", Biome.FLOWER_FOREST, "meadow", Biome.MEADOW);
+
     /** Переносит куб блоков в чанки. */
     private static final class Painter extends ChunkGenerator {
+        private final Islands map;
         private final Voxels v;
         private final BlockData[] data;
 
-        Painter(Voxels v) {
-            this.v = v;
+        Painter(Islands map) {
+            this.map = map;
+            v = map.v;
             data = v.palette().stream().map(b -> Bukkit.createBlockData("minecraft:" + b)).toArray(BlockData[]::new);
         }
 
@@ -101,19 +118,19 @@ public final class ArenaWorld {
             return new BiomeProvider() {
                 @Override
                 public Biome getBiome(WorldInfo w, int x, int y, int z) {
-                    return x > -12 && x < Valley.AXIS * 2 + 12 && z > -30 && z < 100 ? Biome.CHERRY_GROVE : Biome.MEADOW;
+                    return BIOMES.get(map.biome(x, z));
                 }
 
                 @Override
                 public List<Biome> getBiomes(WorldInfo w) {
-                    return List.of(Biome.CHERRY_GROVE, Biome.MEADOW);
+                    return List.copyOf(BIOMES.values());
                 }
             };
         }
 
         @Override
         public Location getFixedSpawnLocation(World world, Random random) {
-            return new Location(world, Valley.AXIS, Valley.GROUND + 2, 29, 180, 0);
+            return new Location(world, Islands.AXIS, Islands.LOBBY_Y + 1, Islands.LOBBY_Z + 3, 180, 0);
         }
     }
 }

@@ -17,13 +17,13 @@ import java.util.Map;
  * что закрывает самую слабую сторону за монету. Атака: фарм опыта и раши, как советуют гайды.
  */
 public final class Bot {
-    /** Пауза между решениями, запас обороны, доля монет на фарм, промахи, пауза между рашами. */
-    public record Level(String title, String text, double pause, double safe, double farm, double err, double rushGap) {}
+    /** Пауза между решениями, запас обороны, доля монет на фарм, промахи, пауза между рашами, с какой части дороги замечает прорыв. */
+    public record Level(String title, String text, double pause, double safe, double farm, double err, double rushGap, double watch) {}
 
     public static final Level[] LEVELS = {
-        new Level("Лёгкий", "Думает медленно, оборону недооценивает", 5, 0.55, 0.45, 0.6, 320),
-        new Level("Средний", "Растит шахту, готовит раши, следит за твоей армией", 2.5, 1, 0.6, 0.3, 210),
-        new Level("Сложный", "Ищет дыру в твоей обороне и бьёт туда", 1, 1.45, 0.75, 0, 110),
+        new Level("Лёгкий", "Думает медленно, оборону недооценивает", 5, 0.55, 0.45, 0.6, 320, 0.55),
+        new Level("Средний", "Растит шахту, готовит раши, следит за твоей армией", 2.5, 1, 0.6, 0.3, 210, 0.45),
+        new Level("Сложный", "Ищет дыру в твоей обороне и бьёт туда", 1, 1.45, 0.75, 0, 110, 0.35),
     };
 
     private static final String[] SKELETON_PLAN = {"SPIDER1", "gm1", "gm2", "SKELETON1", "p:SPEED", "SKELETON4", "gm3", "p:INFERNO", "gm4", "BLAZE2", "WITCH2", "BLAZE4", "gm5", "p:HEAL", "WITCH4", "SLIME3", "p:METEOR", "SLIME5", "BLAZE5", "SKELETON5", "GIANT2", "CREEPER1", "GIANT4", "CREEPER5", "GIANT5"};
@@ -251,13 +251,27 @@ public final class Bot {
         return r;
     }
 
+    /** Кто уже прошёл мимо большей части башен: их здоровье и оставшийся путь известны точно. */
+    private static List<Threat> close(Game S, int team, Level D) {
+        Map<Mob, Threat> g = new LinkedHashMap<>();
+        for (Game.Unit m : S.teams[team].mobs) {
+            if (m.boss() || m.s < S.track.length * D.watch) continue;
+            Threat q = g.computeIfAbsent(m.kind, z -> new Threat(m.kind, m.lv, 0));
+            q.n++;
+            q.health += m.hp;
+            q.from = Math.min(q.from, m.s);
+        }
+        return new ArrayList<>(g.values());
+    }
+
     private void defend(Game S, Game.Gamer p, Level D) {
         int tm = p.team;
         Lane Ln = new Lane(S, tm);
         Game.Team T = S.teams[tm];
         boolean alarm = S.t < this.alarm;
-        double worst = 0;
+        double worst = 0, safe = S.t - S.t0 < Rules.ticks(240) ? Math.max(1, D.safe) : D.safe; // первые волны отбивает даже лёгкий
         Collection<Threat> list = threats(S, tm);
+        List<Threat> close = close(S, tm, D);
         boolean urgent = false;
         if (alarm) { // замок уже бьют: считаем только тех, кто на дороге, и только оставшийся им путь
             Map<Mob, Threat> g = new LinkedHashMap<>();
@@ -273,12 +287,17 @@ public final class Bot {
                 urgent = true;
             }
         }
+        if (!urgent) {
+            list = new ArrayList<>(list);
+            list.addAll(close);
+        }
         for (Threat q : list) {
+            boolean real = urgent || close.contains(q);
             q.t = Ln.timing(q.k, q.lv);
-            if (urgent) for (int i = 0; i < q.from * 2 && i < Ln.n - 24; i++) q.t[i] = 0;
+            if (real) for (int i = 0; i < q.from * 2 && i < Ln.n - 24; i++) q.t[i] = 0;
             q.d = Ln.density(S, tm, q.k, q.lv, q.n);
             q.dealt = total(q.d, q.t) * FACT;
-            q.gap = Math.max(alarm ? 0.12 : 0, 1 - q.dealt / (q.health * D.safe));
+            q.gap = Math.max(alarm ? 0.12 : 0, 1 - q.dealt / (q.health * (real ? Math.max(1, safe) : safe)));
             worst = Math.max(worst, q.gap);
         }
         need = worst;
@@ -314,7 +333,7 @@ public final class Bot {
             for (Final f : goals(a)) {
                 byte[] v = S.coverage(tm, a.spot, a.kind, f.lv, a.w == null ? -1 : a.w.id);
                 double u = 0;
-                for (Threat q : list) if (q.gap > 0) u += q.gap * q.gap * Math.min(value(a.kind, f.lv, v, old, oc, q, Ln) * FACT, Math.max(q.health * 0.15, q.health * D.safe - q.dealt)) / q.health;
+                for (Threat q : list) if (q.gap > 0) u += q.gap * q.gap * Math.min(value(a.kind, f.lv, v, old, oc, q, Ln) * FACT, Math.max(q.health * 0.15, q.health * safe - q.dealt)) / q.health;
                 r = Math.max(r, u / f.cost * (f.lv == a.lv ? 1 : 0.85));
             }
             double s = r / (1 + same * 0.1) * (1 + D.err * (S.rnd() - 0.5) * 2);

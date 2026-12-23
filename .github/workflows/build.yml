@@ -1,7 +1,8 @@
 name: Сборка и проверка
 on:
   push:
-    branches: [main]
+    # proba: то же самое, но без Windows и без выкладки, чтобы сначала посмотреть снимки
+    branches: [main, proba]
   workflow_dispatch:
 
 concurrency:
@@ -123,6 +124,7 @@ jobs:
   windows:
     name: Запуск на Windows двойным щелчком
     needs: plugin
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -180,6 +182,7 @@ jobs:
   publish:
     name: Выложить свежую версию
     needs: [game, windows]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v6

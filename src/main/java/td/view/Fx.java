@@ -95,6 +95,7 @@ public final class Fx {
             e.setBlock(d);
             e.setTransformationMatrix(shape);
             e.setTeleportDuration(2);
+            e.setViewRange(2.5f);
         }));
     }
 

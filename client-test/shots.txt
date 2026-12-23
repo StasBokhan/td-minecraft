@@ -20,8 +20,8 @@ shot lookout
 cmd td money
 
 # --- построить лучников, улучшить, повторить с Shift ---
-cmd tp @s 11.5 73 1.5 180 90
-ms 700
+cmd tp @s 50.5 217 7.5 180 90
+ms 900
 shot wand
 use
 ms 700
@@ -35,7 +35,7 @@ pick 12
 cmd td expect levels 2
 shot tower
 close
-cmd tp @s 14.5 73 1.5 180 90
+cmd tp @s 56.5 217 7.5 180 90
 ms 500
 sneak on
 use
@@ -65,16 +65,16 @@ pick 52
 cmd td expect sent 4
 close
 ms 1500
-cmd tp @s 106 71 11 -150 30
-ms 1500
+cmd tp @s 236 212 24 -115 21
+ms 2000
 shot sent
 
 # --- выстрелить из лука ---
 cmd td send GIANT 1 1
 ms 2500
 slot 4
-cmd tp @s 15 66 5 90 -15
-ms 700
+cmd tp @s 17 204 14.5 90 -9
+ms 900
 hold use 1300
 ms 700
 shot bow
@@ -92,34 +92,37 @@ cmd td expect mine 1
 cmd td expect bow 1
 close
 slot 5
-cmd tp @s 10 70 9 160 61
-ms 600
+cmd tp @s 20 211 25 164 38
+ms 700
 use
 ms 900
 shot freeze
 cmd td expect clouds 1
 
-# --- башни в бою ---
+# --- башни в бою: первый остров и начало второго ---
 cmd td build ARCHER 0 4 1
-cmd td build ARCHER 1 4 2
-cmd td build MAGE 4 4
-cmd td build ARTILLERY 5 4 1
-cmd td build ARTILLERY 6 4 2
-cmd td build POISON 7 3
-cmd td build ICE 12 3
-cmd td build QUAKE 14 3
-cmd td build ZEUS 16 4 1
-cmd td build SORCERER 18 4 2
-cmd td build TURRET 26 3 1
-cmd td build LEECH 27 2
+cmd td build MAGE 1 4
+cmd td build ARTILLERY 2 4 1
+cmd td build ARTILLERY 3 4 2
+cmd td build TURRET 4 3 1
+cmd td build POISON 5 3 2
+cmd td build ICE 6 3
+cmd td build QUAKE 7 3
+cmd td build ZEUS 8 4 1
+cmd td build LEECH 10 2
+cmd td build ARTILLERY 12 4 2
+cmd td build SORCERER 13 4 2
+cmd td build MAGE 14 4
+cmd td build ZEUS 15 4 2
+cmd td build NECRO 17 3 1
 ms 2500
 chunks 60000
 slot 1
-cmd td send ZOMBIE 12 5
+cmd td send CREEPER 12 5
 ms 1200
 cmd td send SKELETON 12 5
-ms 4000
-cmd tp @s 31 82 17 112 34
+ms 5000
+cmd tp @s 37 220 33 128 30
 ms 1200
 f1
 shot fight_top
@@ -127,14 +130,20 @@ f1
 cmd td send WITCH 4 1
 cmd td send PIGMAN 6 5
 cmd td send BLAZE 6 3
-ms 4000
-cmd tp @s 24 71 5 90 14
+ms 7000
+cmd tp @s 38 208 14.5 90 14
 ms 1200
 f1
 shot fight_road
 f1
+ms 14000
+cmd tp @s 47 222 33 -138 27
+ms 1200
+f1
+shot fight_cherry
+f1
 
-# --- сдаться и вернуться на мост ---
+# --- сдаться и вернуться на площадку ---
 slot 9
 use
 ms 700
@@ -146,20 +155,28 @@ ms 14000
 cmd td expect match 0
 shot bridge
 
-# --- бот против бота с высоты ---
+# --- бот против бота: карта с высоты ---
 cmd td duel 77
-cmd td skip 700
+cmd td skip 900
 ms 5000
 f1
 cmd gamemode spectator
-cmd tp @s 58 110 60 180 38
+cmd tp @s -26 268 128 -130 27
 ms 2500
 chunks 60000
-shot duel_all
-cmd tp @s 96 84 42 180 38
+shot map_all
+cmd tp @s 130 236 150 180 9
 ms 2000
 chunks 60000
-shot duel_red
+shot map_castles
+cmd tp @s 228 238 122 126 22
+ms 2000
+chunks 60000
+shot map_red
+cmd tp @s 24 210 14.5 90 6
+ms 1500
+chunks 60000
+shot map_portal
 f1
 cmd mspt
 ms 700

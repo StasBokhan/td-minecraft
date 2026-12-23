@@ -12,12 +12,13 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Slab;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Mannequin;
 import td.core.Ev;
 import td.core.Game;
 import td.core.Potion;
-import td.map.Valley;
+import td.map.Islands;
 
 /** Весь показ одного матча: читает состояние и события правил и рисует их в мире. */
 public final class Show {
@@ -40,7 +41,7 @@ public final class Show {
         dolls = new Dolls(a, game);
         towers = new Towers(a, dolls, fx);
         for (int t = 0; t < 2; t++) for (int i = 0; i < 2; i++) {
-            Location l = new Location(a.world, Valley.worldX(t, 41.2), Valley.GROUND + 13, i == 0 ? 28 : 30, t == 0 ? 90 : -90, 10);
+            Location l = new Location(a.world, a.map.worldX(t, Islands.GATE + 1.6), Islands.YARD + 16, Islands.LOBBY_Z + (i == 0 ? -2.5 : 3.5), t == 0 ? 90 : -90, 10);
             guards[t][i] = towers.person(l, t, Material.BOW, t * 2 + i + 4);
         }
     }
@@ -135,9 +136,9 @@ public final class Show {
         String[] floor = c.kind == Potion.INFERNO ? new String[] {"magma_block", "magma_block", "netherrack"} : c.kind == Potion.FREEZE ? new String[] {"packed_ice", "blue_ice", "snow_block"} : null;
         if (floor == null) return;
         List<Block> list = new ArrayList<>();
-        for (double s = Math.max(0, c.a); s <= Math.min(a.track.length, c.b); s += 0.5) for (double q = -1.75; q <= 1.8; q += 0.5) {
+        for (double s = Math.max(0, c.a); s <= Math.min(a.track.length, c.b); s += 0.5) for (double q = -a.track.road / 2.0 + 0.25; q < a.track.road / 2.0; q += 0.5) {
             Block b = a.road(team, s, q, -0.5).getBlock();
-            if (list.contains(b) || b.getType().isAir()) continue;
+            if (list.contains(b) || b.getType().isAir() || b.getBlockData() instanceof Slab) continue; // на ступенях мостов плиты не трогаем
             list.add(b);
             covered.putIfAbsent(b, b.getBlockData());
             layers.merge(b, 1, Integer::sum);
@@ -152,7 +153,7 @@ public final class Show {
             live.add(c.id);
             for (int i = 0; i < 3; i++) {
                 double s = Math.max(0, Math.min(a.track.length, c.a + Math.random() * (c.b - c.a)));
-                Location l = a.road(T.id, s, (Math.random() - 0.5) * 3.8, 0.15);
+                Location l = a.road(T.id, s, (Math.random() - 0.5) * (a.track.road - 0.4), 0.15);
                 switch (c.kind) {
                     case INFERNO -> {
                         a.world.spawnParticle(Particle.FLAME, l, 2, 0.2, 0.1, 0.2, 0.03);

@@ -26,7 +26,7 @@ pick 52
 cmd td expect sent 2
 close
 ms 12000
-cmd tp @s 8 72 9 160 35
+cmd tp @s 22 212 24 140 38
 ms 1500
 shot a_attacked
 cmd td expect lane 1 9

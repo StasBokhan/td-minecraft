@@ -27,6 +27,7 @@ import td.core.Ev;
 import td.core.Game;
 import td.core.Potion;
 import td.core.Tower;
+import td.map.Islands;
 import td.ui.BuildMenu;
 import td.ui.Items;
 import td.ui.Menu;
@@ -39,7 +40,7 @@ import td.view.Text;
 /** Один матч от подготовки до салюта: правила, показ и люди, которые в нём играют. */
 public final class Match {
     /** Докуда достаёт жезл строителя, блоков. */
-    private static final double REACH = 48;
+    private static final double REACH = 90;
     /** Сколько секунд команда ждёт вышедших, прежде чем проиграть. */
     private static final int WAIT = 60;
 
@@ -330,7 +331,7 @@ public final class Match {
     }
 
     private void firework(int team) {
-        Location l = new Location(arena.world, td.map.Valley.worldX(team, 41 + Math.random() * 11), td.map.Valley.GROUND + 22, 23 + Math.random() * 12);
+        Location l = new Location(arena.world, arena.map.worldX(team, Islands.GATE + Math.random() * 26), Islands.YARD + 30, Islands.LOBBY_Z - 12 + Math.random() * 24);
         arena.world.spawn(l, Firework.class, f -> {
             f.setPersistent(false);
             FireworkMeta m = f.getFireworkMeta();

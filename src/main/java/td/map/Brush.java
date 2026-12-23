@@ -19,6 +19,22 @@ public interface Brush {
         if (get(x, y, z).equals("air")) set(x, y, z, block);
     }
 
+    /** Та же кисть со сдвинутым началом координат. */
+    default Brush shift(int dx, int dy, int dz) {
+        Brush me = this;
+        return new Brush() {
+            @Override
+            public void set(int x, int y, int z, String block) {
+                me.set(x + dx, y + dy, z + dz, block);
+            }
+
+            @Override
+            public String get(int x, int y, int z) {
+                return me.get(x + dx, y + dy, z + dz);
+            }
+        };
+    }
+
     /** Та же кисть, отражённая по оси X: блок x попадает на axis2 - 1 - x. */
     default Brush mirror(int axis2) {
         Brush me = this;

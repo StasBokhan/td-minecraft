@@ -39,7 +39,7 @@ public final class Lv {
         this.cost = cost;
         this.dmg = dmg;
         this.period = period;
-        this.range = range;
+        this.range = range + Rules.REACH;
         this.text = text;
     }
 
