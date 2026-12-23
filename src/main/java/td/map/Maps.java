@@ -7,5 +7,5 @@ import java.util.function.Supplier;
 public final class Maps {
     private Maps() {}
 
-    public static final List<Supplier<Realm>> ALL = List.of(Islands::build, Medieval::build);
+    public static final List<Supplier<Realm>> ALL = List.of(Islands::build, Medieval::build, Cyber::build);
 }
