@@ -152,6 +152,32 @@ attack
 shot sword
 cmd td expect blade 2 3
 
+# --- ведьма идёт следом за скелетами: бросает зелье раненому, а удар мечом её сбивает ---
+cmd td clear
+cmd td send SKELETON 2 3
+ms 2200
+cmd td send WITCH 1 3
+ms 7000
+cmd td wound 0.3
+cmd td near 5 1.5 WITCH
+ms 500
+shot witch_throw
+ms 350
+shot witch_throw2
+ms 350
+shot witch_throw3
+ms 350
+shot witch_throw4
+ms 350
+shot witch_throw5
+cmd td near 2.5 0 WITCH
+ms 500
+attack
+ms 300
+cmd td expect hushed 1
+shot witch_hush
+cmd td clear
+
 # --- шахта, зелье, меч и лук: уровни и способности ---
 slot 3
 use
@@ -182,29 +208,6 @@ use
 ms 900
 shot freeze
 cmd td expect clouds 1
-
-# --- ведьма: бросает зелье раненому, а удар мечом её сбивает ---
-cmd td clear
-cmd td send SKELETON 3 3
-cmd td send WITCH 2 3
-ms 7000
-slot 6
-cmd td wound 0.3
-cmd td near 4.5 2 WITCH
-ms 600
-shot witch_throw
-ms 500
-shot witch_throw2
-ms 500
-shot witch_throw3
-ms 500
-shot witch_throw4
-cmd td near 2.5 0 WITCH
-ms 300
-attack
-ms 300
-cmd td expect hushed 1 2
-shot witch_hush
 
 # --- способности: четыре у меча (ПКМ), четыре у лука (ЛКМ) ---
 cmd td clear

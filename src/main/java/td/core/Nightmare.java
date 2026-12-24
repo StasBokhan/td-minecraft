@@ -36,7 +36,7 @@ final class Nightmare {
     /** Раз в сколько секунд ищет удар, сколько замыслов проигрывает и для скольких считает ответ врага. */
     private static final int EVERY = 20, TRY = 16, CHECK = 10;
     /** Растим того, на кого опыта хватит за столько секунд, а силу мерим волной на доход за столько. */
-    private static final double[] FAR = {150, 500, 1e6};
+    private static final double[] FAR = {250, 600, 1e6};
     private static final double SUM = 100;
     /** Монеты сверх всех нужд, с которых покупается меч. */
     private static final double ARM = 8000;
@@ -160,7 +160,7 @@ final class Nightmare {
             for (Mob k : KINDS) {
                 int l = p.level(k), to = l;
                 while (to < 5 && Game.course(p, k, to + 1) <= p.exp + rate * far) to++;
-                if (to == l || to < 2) continue;
+                if (to == l || to < (k == GIANT ? 1 : k == BLAZE || k == SLIME ? 3 : 4)) continue; // слабые уровни обороне не страшны
                 int n = (int) Math.min(k == GIANT ? 4 : 24, cash / k.cost[to - 1]);
                 if (n < 1) continue;
                 int[] lv = p.lv.clone();
