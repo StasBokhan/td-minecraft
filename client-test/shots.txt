@@ -171,7 +171,15 @@ shot witch_throw4
 ms 350
 shot witch_throw5
 cmd td near 2.5 0 WITCH
+ms 150
+attack
 ms 500
+cmd td near 2.5 0 WITCH
+ms 150
+attack
+ms 500
+cmd td near 2.5 0 WITCH
+ms 150
 attack
 ms 300
 cmd td expect hushed 1
