@@ -125,6 +125,7 @@ public final class Lobby {
         p.setLevel(0);
         p.setFireTicks(0);
         if (p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE) != null) p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).setBaseValue(6);
+        if (p.getAttribute(Attribute.ENTITY_INTERACTION_RANGE) != null) p.getAttribute(Attribute.ENTITY_INTERACTION_RANGE).setBaseValue(3);
         p.teleport(arena.rest());
         p.getInventory().setItem(4, Items.of(Material.COMPASS, 1, true, Text.of("Меню матча", Text.GOLD), List.of(Text.of("ПКМ: карта, соперник, темп, команды и старт", Text.GRAY))));
         p.getInventory().setItem(5, Items.guide());

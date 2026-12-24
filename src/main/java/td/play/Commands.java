@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import td.core.Bot;
@@ -16,6 +17,7 @@ import td.core.Game;
 import td.core.Mob;
 import td.core.Potion;
 import td.core.Rules;
+import td.core.Skill;
 import td.core.Tower;
 import td.view.Arena;
 import td.view.Text;
@@ -101,6 +103,30 @@ public final class Commands implements BasicCommand {
                 }
                 return "Монет и опыта хватит на всё";
             }
+            case "skill" -> { // skill QUAKE: взять способность уже заряженной
+                Skill k = Skill.valueOf(a[1].toUpperCase(Locale.ROOT));
+                me.coins += 1e5;
+                g.learn(me, k);
+                me.hits[k.blade ? 0 : 1] = k.hits;
+                me.damage = 0; // чтобы expect damage увидел урон только от неё
+                if (who instanceof Player p && m.of(p) != null) m.hotbar(m.of(p));
+                return "Заряжено: " + k.title;
+            }
+            case "clear" -> { // убрать мобов со своей дороги
+                g.teams[team].mobs.clear();
+                m.show.resync();
+                return null;
+            }
+            case "near" -> { // near 3 0.5 CREEPER: встать сбоку от середины волны на своей дороге и смотреть на неё
+                List<Game.Unit> q = g.teams[team].mobs.stream().filter(z -> a.length < 4 || z.kind.name().equalsIgnoreCase(a[3])).toList();
+                if (q.isEmpty()) return "На дороге пусто";
+                Game.Unit u = q.get(q.size() / 2);
+                Location l = m.arena.road(team, u.s, Double.parseDouble(a[1]), Double.parseDouble(a[2]));
+                Player p = (Player) who;
+                l.setDirection(m.show.dolls.at(u, 0.6).subtract(l).subtract(0, p.getEyeHeight(), 0).toVector());
+                p.teleport(l);
+                return null;
+            }
             case "skip" -> { // промотать правила вперёд без показа
                 int n = (int) (Double.parseDouble(a[1]) * Rules.TPS);
                 for (int i = 0; i < n && g.phase != Game.Phase.END; i++) g.tick();
@@ -172,6 +198,11 @@ public final class Commands implements BasicCommand {
             case "foes" -> m.game.players.stream().filter(q -> q.team != s.g.team).count();
             case "mine" -> s.g.mine;
             case "bow" -> s.g.bow;
+            case "sword" -> s.g.sword;
+            case "blade" -> s.g.hits[0]; // заряд меча и лука
+            case "charge" -> s.g.hits[1];
+            case "damage" -> s.g.damage;
+            case "waveexp" -> s.g.done == null ? 0 : s.g.done.exp;
             case "shots" -> s.g.shootAt;
             case "clear" -> p.getEyeLocation().getBlock().isPassable() && p.getLocation().getBlock().isPassable() ? 1 : 0; // не застрял ли в башне
             default -> throw new IllegalArgumentException(a[1]);
@@ -187,7 +218,7 @@ public final class Commands implements BasicCommand {
     public Collection<String> suggest(CommandSourceStack from, String[] a) {
         if (a.length > 1) return List.of();
         List<String> l = new ArrayList<>(List.of("guide"));
-        if (from.getSender().hasPermission("td.admin")) l.addAll(List.of("start", "stop", "duel", "map", "level", "money", "skip", "ready", "build", "send", "potion"));
+        if (from.getSender().hasPermission("td.admin")) l.addAll(List.of("start", "stop", "duel", "map", "level", "money", "skip", "ready", "build", "send", "potion", "skill", "near", "clear"));
         if (a.length == 1) l.removeIf(s -> !s.startsWith(a[0]));
         return l;
     }

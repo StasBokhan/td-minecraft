@@ -21,8 +21,11 @@ pick 9
 pick 2
 hover 40
 shot guide_mobs
-pick 27
-hover 29
+pick 18
+hover 12
+shot guide_weapons
+pick 36
+hover 33
 shot guide_rules
 pick 45
 ms 500
@@ -48,9 +51,18 @@ cmd td expect towers 1
 cmd td expect clear 1
 use
 ms 700
-pick 12
+cursor 5 5
+shot tower_menu
+hover 11
+shot tower_tree
+pick 11
 cmd td expect levels 2
-shot tower
+hover 12
+shot tower_branch
+cursor 5 5
+shot tower_closed
+hover 16
+shot tower_icon
 close
 cmd tp @s 56.5 217 7.5 180 90
 ms 500
@@ -83,6 +95,8 @@ pick 10 right
 pick 10
 hover 10
 shot price_next
+hover 52
+shot wave_exp
 pick 52
 cmd td expect sent 4
 close
@@ -118,16 +132,44 @@ ms 700
 shot bow
 cmd td expect shots 1 999999
 
-# --- шахта, лук, зелье заморозки на дорогу ---
+# --- меч: гигант рядом, бьём его ЛКМ ---
+slot 6
+cmd td near 3 0 GIANT
+ms 500
+attack
+ms 500
+cmd td near 3 0 GIANT
+ms 500
+attack
+ms 500
+cmd td near 3 0 GIANT
+ms 500
+attack
+shot sword
+cmd td expect blade 2 3
+
+# --- шахта, зелье, меч и лук: уровни и способности ---
 slot 3
 use
 ms 700
 pick 11
-pick 15
 pick 28
+hover 13
 shot bazaar
 cmd td expect mine 1
+pick 13
+ms 500
+hover 11
+shot weapons
+pick 11
+pick 29
+hover 15
+shot weapons_next
+pick 15
+cmd td expect sword 1
 cmd td expect bow 1
+hover 34
+shot weapons_skill
 close
 slot 5
 cmd tp @s 20 211 25 164 38
@@ -136,6 +178,84 @@ use
 ms 900
 shot freeze
 cmd td expect clouds 1
+
+# --- способности: четыре у меча (ПКМ), четыре у лука (ЛКМ) ---
+cmd td clear
+cmd td send CREEPER 12 5
+ms 7000
+slot 6
+cmd td near 5 3.5 CREEPER
+ms 700
+cmd td skill FROST
+ms 200
+shot skill_ready
+use
+shot skill_frost
+cmd td expect blade 0
+cmd td expect damage 1 9999
+ms 2500
+cmd td near 5 3.5 CREEPER
+cmd td skill FLAME
+ms 300
+use
+shot skill_flame
+cmd td expect blade 0
+ms 2000
+cmd td expect damage 1 9999
+cmd td near 5 3.5 CREEPER
+cmd td skill QUAKE
+ms 300
+use
+shot skill_quake
+cmd td expect blade 0
+cmd td expect damage 1 9999
+ms 1500
+cmd td near 5 3.5 CREEPER
+cmd td skill SPIKES
+ms 300
+use
+ms 900
+shot skill_spikes
+cmd td expect blade 0
+cmd td expect damage 1 9999
+ms 4000
+slot 4
+cmd td near 7 4 CREEPER
+cmd td skill GATLING
+ms 300
+attack
+ms 300
+shot skill_gatling
+cmd td expect charge 0
+ms 5500
+cmd td expect damage 1 9999
+cmd td near 8 4 CREEPER
+cmd td skill BAZOOKA
+ms 300
+attack
+shot skill_bazooka
+ms 200
+shot skill_bazooka2
+cmd td expect charge 0
+ms 1000
+cmd td expect damage 1 9999
+cmd td near 8 4 CREEPER
+cmd td skill SHULKER
+ms 300
+attack
+shot skill_shulker
+ms 200
+shot skill_shulker2
+cmd td expect charge 0
+ms 1000
+cmd td expect damage 1 9999
+cmd td near 8 4 CREEPER
+cmd td skill SNIPER
+ms 300
+attack
+shot skill_sniper
+cmd td expect charge 0
+cmd td expect damage 1 9999
 
 # --- башни в бою: первый остров и начало второго ---
 cmd td build ARCHER 0 4 1
@@ -179,6 +299,8 @@ ms 1200
 f1
 shot fight_cherry
 f1
+# волны, посланные в начале, уже погибли: видно, сколько опыта они дали
+cmd td expect waveexp 1 999999
 
 # --- сдаться и вернуться на площадку ---
 slot 9

@@ -3,7 +3,7 @@ package td.core;
 /** Вид урона или воздействия. От него зависит, действует ли оно на конкретного моба. */
 public enum Tag {
     ARROW, BOOM, MINE, MAGE, ICE, POISON, QUAKE, SORC, ZEUS, GOLEM, LEECH,
-    FREEZE, INFERNO, STORM, METEOR, BOW;
+    FREEZE, INFERNO, STORM, METEOR, BOW, SWORD;
 
     public int bit() {
         return 1 << ordinal();

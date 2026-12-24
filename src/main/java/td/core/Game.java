@@ -32,7 +32,9 @@ public final class Game {
         PATH("Выбери ветку прокачки"),
         OWNER("Это башня напарника"),
         EMPTY("Волна пустая"),
-        IMMUNE("Лук его не берёт"),
+        IMMUNE("Этим его не взять"),
+        CHARGE("Способность ещё не заряжена: бей мобов"),
+        FAR("Рядом нет мобов"),
         END("Матч окончен"),
         NONE("Такого уже нет");
 
@@ -63,14 +65,23 @@ public final class Game {
         public final boolean bot;
         public String name;
         public double coins, exp;
-        /** Ступень шахты и лука. */
-        public int mine, bow;
+        /** Ступень шахты, лука и меча. */
+        public int mine, bow, sword;
+        /** Купленные способности и выбранные для меча и лука. */
+        public final boolean[] skills = new boolean[Skill.values().length];
+        public Skill blade = Skill.FROST, shot = Skill.GATLING;
+        /** Заряд меча и лука в попаданиях. */
+        public final int[] hits = new int[2];
+        /** До какого тика строчит Пулемёт. */
+        public int gatling;
         /** Открытый уровень каждого моба, 0 = закрыт. */
         public final int[] lv = new int[Mob.values().length];
         public final boolean[] potions = new boolean[Potion.values().length];
-        /** Тики, когда снова можно отправить волну, кинуть зелье, выстрелить. */
-        public int sendAt, potionAt, shootAt;
+        /** Тики, когда снова можно отправить волну, кинуть зелье, выстрелить, ударить. */
+        public int sendAt, potionAt, shootAt, hitAt;
         public List<Mob> last = List.of();
+        /** Чем кончилась последняя волна, в которой погибли все. */
+        public Wave done;
         // статистика
         public double gotExp, damage, castle, earned;
         public int kills, sent, built;
@@ -84,6 +95,7 @@ public final class Game {
             level = s.level;
             name = s.name;
             lv[Mob.ZOMBIE.ordinal()] = 1;
+            for (Skill k : Skill.values()) skills[k.ordinal()] = k.cost == 0;
         }
 
         public int level(Mob m) {
@@ -92,6 +104,40 @@ public final class Game {
 
         public boolean has(Potion p) {
             return potions[p.ordinal()];
+        }
+
+        public boolean has(Skill k) {
+            return skills[k.ordinal()];
+        }
+
+        public Skill skill(boolean sword) {
+            return sword ? blade : shot;
+        }
+    }
+
+    /** Отправленная волна: сколько мобов ещё живо и что они принесли хозяину. */
+    public static final class Wave {
+        public final int owner, size;
+        public double exp, damage;
+        int left;
+
+        Wave(int owner, int size) {
+            this.owner = owner;
+            this.size = left = size;
+        }
+    }
+
+    /** Шипы на участке дороги. */
+    public static final class Thorns {
+        public final int until, owner;
+        public final double a, b, dps;
+
+        Thorns(double a, double b, double dps, int until, int owner) {
+            this.a = a;
+            this.b = b;
+            this.dps = dps;
+            this.until = until;
+            this.owner = owner;
         }
     }
 
@@ -107,6 +153,8 @@ public final class Game {
         public int gen, hit = -99;
         double burnDps;
         int burnBy = -1, poisonBy = -1, ignited = -999, attackAt, summonAt, eatAt, healTick, healCount;
+        /** Волна, с которой пришёл. null: ничья волна или черновик. */
+        Wave wave;
 
         Unit(int id, int team, Mob kind, int lv, int owner) {
             this.id = id;
@@ -118,7 +166,9 @@ public final class Game {
 
         Unit copy() {
             try {
-                return (Unit) clone();
+                Unit u = (Unit) clone();
+                u.wave = null; // счёт волны ведёт только настоящий матч
+                return u;
             } catch (CloneNotSupportedException e) {
                 throw new IllegalStateException(e);
             }
@@ -216,6 +266,7 @@ public final class Game {
         public final List<Built> towers = new ArrayList<>();
         public List<Mine> mines = new ArrayList<>();
         public List<Cloud> clouds = new ArrayList<>();
+        public final List<Thorns> thorns = new ArrayList<>();
         /** Клетки, выжженные молнией Армагеддона. */
         public final List<Integer> burnt = new ArrayList<>();
         final int[] guard = new int[2];
@@ -231,6 +282,11 @@ public final class Game {
             return null;
         }
 
+        public Unit unit(int id) {
+            for (Unit m : mobs) if (m.id == id && !m.dead) return m;
+            return null;
+        }
+
         public Built at(int spot) {
             for (Built w : towers) if (w.spot == spot) return w;
             return null;
@@ -242,9 +298,9 @@ public final class Game {
         }
     }
 
-    private record Spawn(int at, int team, Mob kind, int lv, int owner) {}
+    private record Spawn(int at, int team, Mob kind, int lv, int owner, Wave wave) {}
 
-    private enum Late { BOMB, BITE, KAMIKAZE }
+    private enum Late { BOMB, BITE, KAMIKAZE, ROCKET, BULLET }
 
     private record Blow(int at, int team, Late kind, int target, double s, double side, double dmg, double splinters, double blast, double stun, int owner, int tower) {}
 
@@ -453,6 +509,13 @@ public final class Game {
         return c;
     }
 
+    /** Сколько опыта принесёт волна, если погибнут все. */
+    public int reward(Gamer p, List<Mob> wave) {
+        int x = 0;
+        for (Mob k : wave) x += k.xp[Math.max(1, p.level(k)) - 1];
+        return x * o.pricing.mul;
+    }
+
     public Deny send(Gamer p, List<Mob> wave) {
         if (phase == Phase.END) return Deny.END;
         if (!fighting()) return Deny.PHASE;
@@ -466,7 +529,8 @@ public final class Game {
         p.sendAt = t + Rules.ticks(Rules.SEND_COOLDOWN);
         p.last = q;
         p.sent += q.size();
-        for (int i = 0; i < q.size(); i++) spawns.add(new Spawn(t + 4 + i * Rules.SPAWN_GAP, 1 - p.team, q.get(i), p.level(q.get(i)), p.id));
+        Wave v = new Wave(p.id, q.size());
+        for (int i = 0; i < q.size(); i++) spawns.add(new Spawn(t + 4 + i * Rules.SPAWN_GAP, 1 - p.team, q.get(i), p.level(q.get(i)), p.id, v));
         events.add(new Ev(Ev.Type.WAVE, 1 - p.team).player(p.id).count(q.size()));
         return null;
     }
@@ -527,18 +591,140 @@ public final class Game {
         return null;
     }
 
-    public Deny shoot(Gamer p, int unit) {
+    // ---------- меч и лук ----------
+
+    /** Удар или стрела могут прийти чуть раньше срока: связь неровная. Лишний тик вычтется из следующего. */
+    private static final int EARLY = 4;
+
+    /** Стрела попала. burst: очередь Пулемёта, у неё нет отката и она не заряжает способность. */
+    public Deny shoot(Gamer p, int unit, boolean burst) {
         if (phase == Phase.END) return Deny.END;
-        if (t < p.shootAt) return Deny.COOLDOWN;
+        if (!burst && t < p.shootAt - EARLY) return Deny.COOLDOWN;
         Team T = teams[p.team];
-        for (Unit m : T.mobs) {
-            if (m.id != unit || m.dead) continue;
-            p.shootAt = t + Rules.ticks(1);
-            if (!m.can(Tag.BOW)) return Deny.IMMUNE;
-            hurt(T, m, Rules.BOW[p.bow], p.id, null);
-            return null;
+        Unit m = T.unit(unit);
+        if (m == null) return Deny.NONE;
+        if (!burst) p.shootAt = Math.max(t, p.shootAt) + Rules.ticks(Rules.BOW_PERIOD);
+        if (!m.can(Tag.BOW)) return Deny.IMMUNE;
+        if (!burst) charge(p, false);
+        hurt(T, m, burst ? Skill.GATLING.power[p.bow] : Rules.BOW[p.bow], p.id, null);
+        return null;
+    }
+
+    /** Удар мечом. crit: игрок падает, такой удар сильнее, как в обычном Minecraft. */
+    public Deny slash(Gamer p, int unit, boolean crit) {
+        if (phase == Phase.END) return Deny.END;
+        if (t < p.hitAt - EARLY) return Deny.COOLDOWN;
+        Team T = teams[p.team];
+        Unit m = T.unit(unit);
+        if (m == null) return Deny.NONE;
+        p.hitAt = Math.max(t, p.hitAt) + Rules.ticks(Rules.SWORD_PERIOD);
+        if (!m.can(Tag.SWORD)) return Deny.IMMUNE;
+        charge(p, true);
+        events.add(new Ev(Ev.Type.SLASH, p.team).unit(m).player(p.id).flag(crit));
+        hurt(T, m, Rules.SWORD[p.sword] * (crit ? Rules.SWORD_CRIT : 1), p.id, null);
+        return null;
+    }
+
+    private static void charge(Gamer p, boolean sword) {
+        int i = sword ? 0 : 1;
+        p.hits[i] = Math.min(p.skill(sword).hits, p.hits[i] + 1);
+    }
+
+    /** Следующий уровень меча за монеты. */
+    public Deny arm(Gamer p) {
+        if (phase == Phase.END) return Deny.END;
+        if (p.sword >= Rules.SWORD.length - 1) return Deny.MAX;
+        int c = Rules.SWORD_COST[p.sword + 1];
+        if (p.coins < c) return Deny.COINS;
+        p.coins -= c;
+        p.sword++;
+        return null;
+    }
+
+    /** Берёт способность для её оружия, а если её ещё нет, сначала покупает. */
+    public Deny learn(Gamer p, Skill k) {
+        if (phase == Phase.END) return Deny.END;
+        if (!p.has(k)) {
+            if (p.coins < k.cost) return Deny.COINS;
+            p.coins -= k.cost;
+            p.skills[k.ordinal()] = true;
         }
-        return Deny.NONE;
+        if (k.blade) p.blade = k;
+        else p.shot = k;
+        int i = k.blade ? 0 : 1;
+        p.hits[i] = Math.min(p.hits[i], k.hits);
+        return null;
+    }
+
+    /** Включает заряженную способность в точке s своей дороги. unit: в кого целится Снайпер. */
+    public Deny use(Gamer p, boolean sword, double s, int unit) {
+        if (phase == Phase.END) return Deny.END;
+        Skill k = p.skill(sword);
+        int lv = sword ? p.sword : p.bow;
+        if (p.hits[sword ? 0 : 1] < k.hits) return Deny.CHARGE;
+        Team T = teams[p.team];
+        double power = k.power[lv], r = k.radius[lv], at = Math.max(0, Math.min(track.length, s));
+        Unit aim = T.unit(unit);
+        if (k == Skill.SNIPER && aim == null) return Deny.NONE;
+        if (k == Skill.SNIPER && !aim.can(k.tag)) return Deny.IMMUNE;
+        List<Unit> hit = new ArrayList<>();
+        for (Unit m : T.mobs) if (!m.dead && (k == Skill.SNIPER ? m == aim : Math.abs(m.s - at) <= r) && m.can(k.tag)) hit.add(m);
+        if (hit.isEmpty() && k != Skill.SPIKES && k != Skill.GATLING && k != Skill.BAZOOKA) return Deny.FAR; // заряд впустую не тратится
+        if (k == Skill.SHULKER) hit.sort(Comparator.comparingDouble(m -> Math.abs(m.s - at)));
+        p.hits[sword ? 0 : 1] = 0;
+        events.add(new Ev(Ev.Type.SKILL, T.id).skill(k).player(p.id).at(at, 0).radius(r).damage(k.lasts[lv]).units(hit).count(Skill.bullets(lv)));
+        switch (k) {
+            case FROST -> {
+                for (Unit m : hit) {
+                    stun(m, k.lasts[lv]);
+                    m.slow = Math.max(m.slow, t + Rules.ticks(k.lasts[lv] + 2));
+                    hurt(T, m, power, p.id, null);
+                }
+            }
+            case FLAME -> {
+                for (Unit m : hit) burn(m, power, k.lasts[lv], p.id);
+            }
+            case QUAKE -> {
+                for (Unit m : hit) {
+                    stun(m, k.lasts[lv]);
+                    hurt(T, m, power, p.id, null);
+                }
+            }
+            case SPIKES -> T.thorns.add(new Thorns(at - r, at + r, power, t + Rules.ticks(k.lasts[lv]), p.id));
+            case GATLING -> p.gatling = t + Rules.ticks(k.lasts[lv]);
+            case BAZOOKA -> blows.add(new Blow(t + 10, T.id, Late.ROCKET, 0, at, 0, power, 0, r, 0, p.id, -1));
+            case SHULKER -> {
+                for (int i = 0; i < Skill.bullets(lv); i++) {
+                    Unit m = hit.get(i % hit.size());
+                    blows.add(new Blow(t + 14, T.id, Late.BULLET, m.id, m.s, m.side, power, 0, 0, 0, p.id, -1));
+                }
+            }
+            case SNIPER -> hurt(T, aim, power, p.id, null);
+        }
+        return null;
+    }
+
+    private void stepThorns(Team T) {
+        if (t % 5 == 0) for (Thorns q : T.thorns) T.each(m -> {
+            if (!m.kind.fly && m.s >= q.a && m.s <= q.b && m.can(Tag.SWORD)) hurt(T, m, q.dps / 4, q.owner, null);
+        });
+        T.thorns.removeIf(q -> t >= q.until);
+    }
+
+    /** Боты со «Среднего» тоже дерутся мечом: бьют первого на своей дороге по тем же правилам, что и человек, только медленнее. */
+    private static final double[] FENCE = {0, 1.4, 1, 0.8};
+
+    private void fence(Gamer p) {
+        if (FENCE[p.level] == 0 || t < p.hitAt || teams[p.team].mobs.isEmpty()) return;
+        Team T = teams[p.team];
+        Unit m = first(T, q -> !q.dead && q.s > 6 && q.can(Tag.SWORD));
+        if (m == null) return;
+        slash(p, m.id, false);
+        p.hitAt = t + Rules.ticks(FENCE[p.level]);
+        if (p.level < 2 || p.hits[0] < p.blade.hits) return;
+        int near = 0;
+        for (Unit q : T.mobs) if (!q.dead && Math.abs(q.s - m.s) <= p.blade.radius[p.sword] && q.can(p.blade.tag)) near++;
+        if (near >= 4) use(p, true, m.s, -1);
     }
 
     public Deny share(Gamer p, Gamer to, double sum) {
@@ -576,8 +762,9 @@ public final class Game {
 
     // ---------- мобы ----------
 
-    private Unit spawn(int team, Mob k, int lv, int owner) {
+    private Unit spawn(int team, Mob k, int lv, int owner, Wave wave) {
         Unit m = new Unit(ids++, team, k, lv, owner);
+        m.wave = wave;
         m.hp = m.max = k.hp[lv - 1];
         m.side = (rnd() - 0.5) * (track.road - 1.3);
         m.summonAt = t + Rules.ticks(Rules.GIANT_SUMMON);
@@ -618,6 +805,7 @@ public final class Game {
                 Gamer q = players.get(m.owner);
                 q.exp += x;
                 q.gotExp += x;
+                if (m.wave != null) m.wave.exp += x;
             }
             if (by >= 0) {
                 coins = Rules.killCoins(m.kind, m.lv) * o.pricing.mul;
@@ -631,7 +819,8 @@ public final class Game {
         if (m.kind.split && m.gen < m.lv) {
             double hp = m.max * Rules.SPLIT, edge = track.road / 2.0 - 0.5;
             for (int i = 0; i < 2; i++) {
-                Unit h = spawn(T.id, m.kind, m.lv, m.owner);
+                Unit h = spawn(T.id, m.kind, m.lv, m.owner, m.wave);
+                if (m.wave != null) m.wave.left++;
                 h.gen = m.gen + 1;
                 h.hp = h.max = hp;
                 h.givesExp = false;
@@ -640,6 +829,9 @@ public final class Game {
                 h.ignited = m.ignited;
             }
         }
+        if (m.wave == null || --m.wave.left > 0) return;
+        players.get(m.wave.owner).done = m.wave;
+        events.add(new Ev(Ev.Type.DONE, 1 - T.id).wave(m.wave).player(m.wave.owner));
     }
 
     private void burn(Unit m, double dps, double lasts, int by) {
@@ -692,7 +884,7 @@ public final class Game {
             if (m.kind == Mob.GIANT && t >= m.summonAt) {
                 m.summonAt = t + Rules.ticks(Rules.GIANT_SUMMON);
                 for (int j = 0; j < 2; j++) {
-                    Unit z = spawn(T.id, Mob.ZOMBIE, m.lv, m.owner);
+                    Unit z = spawn(T.id, Mob.ZOMBIE, m.lv, m.owner, null);
                     z.givesExp = false;
                     placed(z, Math.max(0, m.s - 0.5), j == 1 ? 1.7 : -1.7);
                 }
@@ -704,7 +896,7 @@ public final class Game {
                 }
                 if (t >= m.summonAt) {
                     m.summonAt = t + Rules.ticks(Rules.BOSS_SUMMONS);
-                    for (int j = 0; j < 2; j++) placed(spawn(T.id, Mob.SKELETON, 4, -1), Math.max(0, m.s - 1), j == 1 ? 1.7 : -1.7);
+                    for (int j = 0; j < 2; j++) placed(spawn(T.id, Mob.SKELETON, 4, -1, null), Math.max(0, m.s - 1), j == 1 ? 1.7 : -1.7);
                 }
                 if (m.s >= L) hitCastle(T, T.hp, m);
                 continue;
@@ -731,6 +923,7 @@ public final class Game {
         if (phase == Phase.END) return;
         T.hp = Math.max(0, T.hp - d);
         if (m.owner >= 0) players.get(m.owner).castle += d;
+        if (m.wave != null) m.wave.damage += d;
         events.add(new Ev(Ev.Type.CASTLE, T.id).unit(m).damage(d));
         if (T.hp <= 0) finish(1 - T.id);
     }
@@ -1042,6 +1235,18 @@ public final class Game {
                     if (m == null) m = first(T, z -> !z.dead && Math.abs(z.s - q.s) < 3 && z.can(Tag.SORC));
                     if (m != null) hurt(T, m, q.dmg, q.owner, w);
                 }
+                case BULLET -> {
+                    Unit m = T.unit(q.target);
+                    if (m == null) m = first(T, z -> !z.dead && Math.abs(z.s - q.s) < 6 && z.can(Tag.BOW));
+                    if (m != null) hurt(T, m, q.dmg, q.owner, null);
+                }
+                case ROCKET -> {
+                    events.add(new Ev(Ev.Type.BOOM, T.id).at(q.s, q.side).radius(q.blast));
+                    T.each(m -> {
+                        double d = Math.abs(m.s - q.s) / q.blast;
+                        if (d <= 1 && m.can(Tag.BOW)) hurt(T, m, q.dmg * (1 - 0.65 * d), q.owner, null);
+                    });
+                }
                 case KAMIKAZE -> {
                     Unit m0 = first(T, z -> z.id == q.target && !z.dead);
                     double s = m0 != null ? m0.s : q.s;
@@ -1088,7 +1293,7 @@ public final class Game {
             List<Object[]> q = new ArrayList<>();
             for (int i = 0; i < 4 + armaCount; i++) q.add(HORDE[(int) Math.floor(rnd() * Math.min(HORDE.length, 2 + armaCount / 2.0))]);
             for (int tm = 0; tm < 2; tm++) for (int i = 0; i < q.size(); i++)
-                spawns.add(new Spawn(t + 4 + i * Rules.SPAWN_GAP, tm, (Mob) q.get(i)[0], (Integer) q.get(i)[1], -1));
+                spawns.add(new Spawn(t + 4 + i * Rules.SPAWN_GAP, tm, (Mob) q.get(i)[0], (Integer) q.get(i)[1], -1, null));
         }
     }
 
@@ -1124,6 +1329,7 @@ public final class Game {
         q.seed = o.seed * 31 + t;
         for (Seat s : o.seats) q.seats.add(new Seat(s.team, false, 0, s.name));
         Game g = new Game(q);
+        for (Gamer p : players) g.players.get(p.id).sword = p.sword;
         g.t = t;
         g.t0 = t0 < 0 ? t : t0;
         g.phase = phase == Phase.ARMA ? Phase.ARMA : Phase.PLAY;
@@ -1136,7 +1342,7 @@ public final class Game {
         for (Mine m : A.mines) B.mines.add(new Mine(m.id, m.tower, m.owner, m.s, m.side, m.dmg, m.blast));
         if (!mobs) return g;
         for (Unit m : A.mobs) B.mobs.add(m.copy());
-        for (Spawn s : spawns) if (s.team == team) g.spawns.add(s);
+        for (Spawn s : spawns) if (s.team == team) g.spawns.add(new Spawn(s.at, s.team, s.kind, s.lv, s.owner, null));
         for (Blow s : blows) if (s.team == team) g.blows.add(s);
         return g;
     }
@@ -1149,7 +1355,7 @@ public final class Game {
         List<Spawn> mine = new ArrayList<>();
         for (int i = 0; i < waves.size(); i++) for (int j = 0; j < waves.get(i).size(); j++) {
             Mob k = waves.get(i).get(j);
-            mine.add(new Spawn(t + 4 + Rules.ticks(gap * i) + j * Rules.SPAWN_GAP, team, k, Math.max(1, level[k.ordinal()]), owner));
+            mine.add(new Spawn(t + 4 + Rules.ticks(gap * i) + j * Rules.SPAWN_GAP, team, k, Math.max(1, level[k.ordinal()]), owner, null));
         }
         spawns.addAll(mine);
         int from = t, till = t + Rules.ticks(seconds);
@@ -1161,7 +1367,7 @@ public final class Game {
             for (int i = 0; i < spawns.size(); i++) {
                 Spawn q = spawns.get(i);
                 if (q.at > t) continue;
-                Unit m = spawn(q.team, q.kind, q.lv, q.owner);
+                Unit m = spawn(q.team, q.kind, q.lv, q.owner, null);
                 if (q.owner == owner) m.hp = m.max *= tough;
                 spawns.remove(i--);
             }
@@ -1171,6 +1377,10 @@ public final class Game {
                 front(T.mobs);
             }
             for (Unit m : T.mobs) if (m.s >= track.length && m.before < track.length) leaks.add(m.copy());
+            for (Gamer p : players) if (p.team == team && t % 20 == p.id) { // защитники машут мечами
+                Unit m = first(T, q -> !q.dead && q.s > 6 && q.can(Tag.SWORD));
+                if (m != null) hurt(T, m, Rules.SWORD[p.sword], p.id, null);
+            }
             stepTowers(T);
             stepMines(T);
             stepBlows();
@@ -1196,11 +1406,14 @@ public final class Game {
                 return;
             }
         }
-        for (Gamer p : players) if (p.bot) Bot.think(this, p);
+        for (Gamer p : players) if (p.bot) {
+            Bot.think(this, p);
+            fence(p);
+        }
         if (!spawns.isEmpty()) {
             List<Spawn> rest = new ArrayList<>();
             for (Spawn q : spawns) {
-                if (q.at <= t) spawn(q.team, q.kind, q.lv, q.owner);
+                if (q.at <= t) spawn(q.team, q.kind, q.lv, q.owner, q.wave);
                 else rest.add(q);
             }
             spawns = rest;
@@ -1212,6 +1425,7 @@ public final class Game {
                 if (phase == Phase.END) return;
                 front(T.mobs);
             }
+            if (!T.thorns.isEmpty()) stepThorns(T);
             stepTowers(T);
             stepMines(T);
         }

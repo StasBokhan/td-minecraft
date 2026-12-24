@@ -81,7 +81,7 @@ public enum Mob {
 
     static {
         for (Mob m : values()) java.util.Arrays.fill(m.can, -1);
-        SPIDER.only(4, MAGE, ICE, FREEZE, INFERNO, BOW);
+        SPIDER.only(4, MAGE, ICE, FREEZE, INFERNO, BOW, SWORD);
         PIGMAN.immune(1, MAGE, ZEUS, INFERNO, STORM);
         SKELETON.immune(2, MINE);
         SKELETON.immune(4, MAGE, ZEUS, INFERNO, STORM);

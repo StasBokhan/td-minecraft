@@ -64,7 +64,7 @@ final class Nightmare {
         guard();
         potions();
         attack();
-        if (p.coins > 8000 && p.bow < 2) S.bow(p);
+        if (p.coins > 8000 && p.sword < 2) S.arm(p);
     }
 
     private double income() {

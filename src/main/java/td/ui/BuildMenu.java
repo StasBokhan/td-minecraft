@@ -5,7 +5,6 @@ import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import td.core.Game;
-import td.core.Lv;
 import td.core.Tower;
 import td.play.Session;
 import td.view.Text;
@@ -42,14 +41,6 @@ public final class BuildMenu extends Menu {
         };
     }
 
-    static List<Component> stats(Lv c) {
-        List<Component> l = new ArrayList<>();
-        l.add(Text.of(c.text, Text.WHITE));
-        if (c.dmg > 0) l.add(Text.line(Text.GRAY, "Урон ", Text.WHITE, Text.dec(c.dmg), Text.GRAY, " раз в ", Text.WHITE, Text.dec(c.period) + " с"));
-        l.add(Text.line(Text.GRAY, "Радиус ", Text.WHITE, Text.dec(c.range) + " блоков"));
-        return l;
-    }
-
     @Override
     protected void draw() {
         List<Tower> list = new ArrayList<>();
@@ -58,7 +49,7 @@ public final class BuildMenu extends Menu {
         for (int i = 0; i < list.size(); i++) {
             Tower k = list.get(i);
             Game.Deny no = s.game().canBuild(s.g, spot, k);
-            List<Component> lore = new ArrayList<>(stats(k.base[0]));
+            List<Component> lore = new ArrayList<>(Stats.tower(k, k.base[0], null));
             lore.add(Component.empty());
             lore.addAll(Items.wrap(k.text, Text.GRAY));
             lore.add(Component.empty());

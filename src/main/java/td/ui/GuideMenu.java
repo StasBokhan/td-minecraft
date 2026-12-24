@@ -12,15 +12,16 @@ import td.core.Lv;
 import td.core.Mob;
 import td.core.Potion;
 import td.core.Rules;
+import td.core.Skill;
 import td.core.Tag;
 import td.core.Tower;
 import td.play.Session;
 import td.view.Text;
 
-/** Справочник: слева разделы, сверху список, снизу все уровни выбранного. Цифры берёт прямо из правил, поэтому не врёт. */
+/** Справочник: слева разделы, справа список и все уровни выбранного. Цифры берёт прямо из правил, поэтому не врёт. */
 public final class GuideMenu extends Menu {
-    private static final String[] TABS = {"Башни", "Войска", "Зелья", "Правила"};
-    private static final Material[] ICONS = {Material.BRICKS, Material.CREEPER_HEAD, Material.BREWING_STAND, Material.WRITABLE_BOOK};
+    private static final String[] TABS = {"Башни", "Войска", "Оружие", "Зелья", "Правила"};
+    private static final Material[] ICONS = {Material.BRICKS, Material.CREEPER_HEAD, Material.IRON_SWORD, Material.BREWING_STAND, Material.WRITABLE_BOOK};
     /** Человек в матче или null, если матча ещё нет. */
     private final Session s;
     private final Game.Options o;
@@ -36,6 +37,17 @@ public final class GuideMenu extends Menu {
         this.o = o;
         this.back = back;
         if (back instanceof TroopsMenu) tab = 1;
+    }
+
+    /** Открыть сразу на этой башне. */
+    GuideMenu at(Tower k) {
+        tower = k;
+        return this;
+    }
+
+    GuideMenu weapons() {
+        tab = 2;
+        return this;
     }
 
     /** Что нового умеет моб с этого уровня. null: только цифры больше. */
@@ -72,7 +84,7 @@ public final class GuideMenu extends Menu {
     }
 
     /** Кого не берёт башня на последнем уровне ветки: «Ифрит, Чешуйница, Паук с IV уровня». */
-    private static String misses(Tower k, int path) {
+    static String misses(Tower k, int path) {
         Lv c = k.at(k.maxLevel(), path);
         List<String> l = new ArrayList<>();
         for (Mob m : Mob.SENDABLE) for (int lv = 1; lv <= 5; lv++) if (!hits(k, c, m, lv)) {
@@ -115,7 +127,8 @@ public final class GuideMenu extends Menu {
         switch (tab) {
             case 0 -> towers();
             case 1 -> mobs();
-            case 2 -> potions();
+            case 2 -> weapons(true);
+            case 3 -> potions();
             default -> rules();
         }
     }
@@ -141,7 +154,7 @@ public final class GuideMenu extends Menu {
         }
         for (int w = 1; w <= 2; w++) {
             int row = w == 1 ? 27 : 45;
-            card(row + 4, Material.NAME_TAG, "Ветка «" + tower.pathTitle[w - 1] + "»", "Выбирается после " + Text.roman(base) + " уровня, поменять нельзя.", misses(tower, w));
+            card(row + 4, Stats.branch(tower, w), "Ветка «" + tower.pathTitle[w - 1] + "»", "Выбирается после " + Text.roman(base) + " уровня, поменять нельзя.", misses(tower, w));
             for (int i = 1; i <= tower.path[w - 1].length; i++) level(row + 4 + i, base + i, w);
         }
     }
@@ -150,7 +163,7 @@ public final class GuideMenu extends Menu {
         Lv c = tower.at(lv, path);
         int sum = 0;
         for (int i = 1; i <= lv; i++) sum += tower.at(i, path).cost;
-        List<Component> l = new ArrayList<>(BuildMenu.stats(c));
+        List<Component> l = new ArrayList<>(Stats.tower(tower, c, lv == 1 ? null : tower.at(lv - 1, path)));
         if (lv > 1) l.add(Text.line(Text.GRAY, "Всего на башню уйдёт ", Text.GOLD, Text.coins(sum)));
         put(slot, Items.of(BuildMenu.icon(tower), lv, false, Text.line(Text.WHITE, tower.title + " ", Text.SKY, Text.roman(lv), Text.GOLD, "  " + Text.coins(c.cost)), l));
     }
@@ -186,6 +199,31 @@ public final class GuideMenu extends Menu {
         card(43, Material.TARGET, "Чем его бить", best(mob));
     }
 
+    // ---------- оружие ----------
+
+    /** Сверху меч, снизу лук: уровни и способности. */
+    private void weapons(boolean sword) {
+        int row = sword ? 1 : 28;
+        double[] dmg = sword ? Rules.SWORD : Rules.BOW;
+        int[] cost = sword ? Rules.SWORD_COST : Rules.BOW_COST;
+        for (int i = 0; i < dmg.length; i++) {
+            List<Component> l = new ArrayList<>(Stats.weapon(dmg, i, sword ? Rules.SWORD_PERIOD : Rules.BOW_PERIOD));
+            l.add(i == 0 ? Text.of("Есть с самого начала", Text.EXP) : Text.line(Text.GRAY, "Цена: ", Text.GOLD, Text.coins(cost[i])));
+            put(row + i, Items.of(WeaponMenu.blade(sword, i), i + 1, false, Text.line(Text.WHITE, sword ? "Меч " : "Лук ", Text.SKY, Text.roman(i + 1)), l));
+        }
+        int at = 0, lv = s == null ? 0 : sword ? s.g.sword : s.g.bow;
+        for (Skill k : Skill.values()) {
+            if (k.blade != sword) continue;
+            List<Component> l = new ArrayList<>(Stats.skill(k, lv));
+            l.add(k.cost == 0 ? Text.of("Есть с самого начала", Text.EXP) : Text.line(Text.GRAY, "Цена: ", Text.GOLD, Text.coins(k.cost)));
+            put(row + 9 + at++, Items.of(Stats.icon(k), Text.line(Text.GOLD, k.title), l.toArray(new Component[0])));
+        }
+        if (sword) {
+            card(15, Material.PAPER, "Как драться", "Меч бьёт мобов рядом, ЛКМ. Лук достаёт издалека и летунов тоже. Монеты за убитого получаешь ты.", "Попадания заряжают способность, это видно по полоске под предметом. Включить: меч ПКМ, лук ЛКМ.", "Мечом боты тоже дерутся, все, кроме «Лёгкого».");
+            weapons(false);
+        }
+    }
+
     // ---------- зелья ----------
 
     private void potions() {
@@ -213,13 +251,13 @@ public final class GuideMenu extends Menu {
         card(6, Material.EXPERIENCE_BOTTLE, "Опыт", "Его дают твои мобы, когда гибнут на дороге врага. Поэтому волны нужны всегда, даже слабые.", "За опыт открываются мобы, шахта и рецепты зелий.");
         card(11, Material.CHEST, "Волны", "До " + Rules.WAVE + " мобов раз в " + Text.dec(Rules.SEND_COOLDOWN) + " с. Собранная волна остаётся: ЛКМ сундуком шлёт её ещё раз.", "Shift + ЛКМ сундуком включает автоотправку: волна уходит сама. В меню войск можно задать, сколько монет она не тронет.");
         card(13, Material.BRICKS, "Башни", "Башня бьёт того, кто прошёл дальше всех. Лучники и Турель не попадают по наземным сквозь соседние башни.", "Два Яда или два Землетряса рядом ставить нельзя. Пиявка только одна на игрока.", "Башню напарника можно улучшать, но не продавать.");
-        card(15, Material.BOW, "Лук", "Стреляй по мобам на своей дороге раз в секунду. Урон по ступеням: " + Text.dec(Rules.BOW[0]) + ", " + Text.dec(Rules.BOW[1]) + ", " + Text.dec(Rules.BOW[2]) + ".", "Он видит и невидимых пауков.");
+        card(15, Material.IRON_SWORD, "Меч и лук", "Ими можно самому бить мобов на своей дороге, даже невидимых пауков.", "Попадания заряжают способность. Уровни и способности покупаются в лавке замка, подробности в разделе «Оружие».");
         String when = o.when == Rules.When.NEVER ? "В этом матче его не будет." : "Наступит, когда бой идёт " + Text.num(o.when.at / 60) + " минут. Меняется в меню матча.";
         card(29, Material.LIGHTNING_ROD, "Армагеддон", when, "Прочность замков падает до " + Text.num(Rules.CASTLE * Rules.CASTLE_ARMAGEDDON) + ". Дальше одно из трёх: молнии жгут башни, к замкам идёт Иссушитель или на дороги валит орда.", "Против Иссушителя: " + best(Mob.WITHER), "Через " + Text.num(Rules.ARMA_LASTS / 60) + " минут побеждает тот, чей замок целее.");
         String[] bots = new String[Bot.LEVELS.length + 1];
         bots[0] = "Ботов столько же, сколько людей против них: на двоих выйдут двое. В меню матча можно взять на одного или двух больше.";
         for (int i = 0; i < Bot.LEVELS.length; i++) bots[i + 1] = Bot.LEVELS[i].title() + ": " + Bot.LEVELS[i].text().substring(0, 1).toLowerCase() + Bot.LEVELS[i].text().substring(1) + ".";
         card(31, Material.WITHER_SKELETON_SKULL, "Боты", bots);
-        card(33, Material.COMPASS, "Управление", "Жезл: ПКМ по клетке строит, по башне улучшает. Shift + ПКМ повторяет последнее.", "Сундук: ПКМ открывает войска. Кирпичи: шахта, лук и зелья. Часы: начать раньше или сдаться.", "Летать: два раза пробел.");
+        card(33, Material.COMPASS, "Управление", "Жезл: ПКМ по клетке строит, по башне улучшает. Shift + ПКМ повторяет последнее.", "Сундук: ПКМ открывает войска. Кирпичи: шахта, оружие и зелья. Часы: начать раньше или сдаться.", "Меч: ЛКМ бьёт, ПКМ включает способность. Лук: ПКМ стреляет, ЛКМ включает способность.", "Летать: два раза пробел.");
     }
 }

@@ -142,7 +142,7 @@ public final class TroopsMenu extends Menu {
             s.upgrading = !s.upgrading;
             ok();
         });
-        put(47, Items.of(Material.EXPERIENCE_BOTTLE, Text.line(Text.EXP, Text.num(s.g.exp) + " опыта"), Text.of("Опыт дают твои мобы, когда гибнут", Text.GRAY), Text.of("на дороге врага.", Text.GRAY)));
+        put(47, Items.of(Material.EXPERIENCE_BOTTLE, Text.line(Text.EXP, Text.num(s.g.exp) + " опыта"), Text.line(Text.GRAY, "Собранная волна даст ", Text.EXP, "+" + Text.num(s.game().reward(s.g, s.wave))), Text.of("Опыт дают твои мобы, когда гибнут", Text.GRAY), Text.of("на дороге врага.", Text.GRAY)));
         put(48, Items.of(Material.GOLD_NUGGET, Text.line(Text.GOLD, Text.coins(s.g.coins)), Text.line(Text.GRAY, "Шахта даёт ", Text.GOLD, Text.num(s.game().income(s.g)), Text.GRAY, " в секунду")));
         put(42, Items.of(Material.STRUCTURE_VOID, Text.of("Очистить волну", Text.WHITE)), c -> {
             s.wave.clear();
@@ -164,6 +164,8 @@ public final class TroopsMenu extends Menu {
         boolean fight = s.game().fighting(), can = fight && wait <= 0 && !s.wave.isEmpty() && s.g.coins >= cost;
         List<Component> lore = new ArrayList<>();
         lore.add(Text.line(Text.GRAY, Text.plural(s.wave.size(), "моб", "моба", "мобов") + ", ", Text.GOLD, Text.coins(cost)));
+        if (!s.wave.isEmpty()) lore.add(Text.line(Text.GRAY, "Опыт за волну: ", Text.EXP, "+" + Text.num(s.game().reward(s.g, s.wave)), Text.GRAY, ", если погибнут все"));
+        if (s.g.done != null) lore.add(Text.line(Text.GRAY, "Прошлая принесла: ", Text.EXP, "+" + Text.num(s.g.done.exp), Text.GRAY, ", урон замку ", Text.WHITE, Text.num(s.g.done.damage)));
         lore.add(can ? Text.of("ЛКМ: в бой!", Text.GOOD) : !fight ? Text.of("Бой ещё не начался", Text.BAD) : s.wave.isEmpty() ? Text.of("Добавь мобов слева", Text.GRAY) : wait > 0 ? Text.of("Готово через " + (int) Math.ceil(wait / 20.0) + " с", Text.BAD) : Text.of("Не хватает монет", Text.BAD));
         for (int i = 51; i <= 53; i++) put(i, Items.of(i == 53 ? Material.SPAWNER : can ? Material.LIME_STAINED_GLASS_PANE : Material.RED_STAINED_GLASS_PANE, 1, i == 53 && can, Text.bold("Отправить волну", can ? Text.GOOD : Text.GRAY), lore), c -> {
             if (s.say(s.game().send(s.g, s.wave))) p.playSound(p, Sound.EVENT_RAID_HORN, 1f, 1.2f);

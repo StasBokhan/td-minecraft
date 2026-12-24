@@ -160,6 +160,11 @@ public final class Fx {
         lob(from, to, ticks, 0.3, item(from, m, size), trail, () -> w.spawnParticle(trail, to, 6, 0.2, 0.2, 0.2, 0.03));
     }
 
+    /** Предмет-снаряд, который долетает ровно за ticks. */
+    public void rocket(Location from, Location to, int ticks, double up, Material m, double size, Particle trail) {
+        lob(from, to, ticks, up, item(from, m, size), trail, null);
+    }
+
     /** Искры, которые сами долетают от точки до точки за несколько тиков. */
     public void trail(Location from, Location to, Color c, int count, int ticks) {
         w.spawnParticle(Particle.TRAIL, from, count, 0.12, 0.12, 0.12, 0, new Particle.Trail(to, c, ticks));

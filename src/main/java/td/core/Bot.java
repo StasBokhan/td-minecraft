@@ -77,7 +77,7 @@ public final class Bot {
         }
         b.potions(S, p, D);
         b.attack(S, p, D);
-        if (p.coins > 6000 && p.bow < 2) S.bow(p);
+        if (p.coins > 6000 && p.sword < 2) S.arm(p);
     }
 
     // ---------- оценка обороны ----------

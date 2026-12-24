@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import td.core.Game;
 import td.core.Mob;
 import td.core.Potion;
+import td.core.Skill;
 import td.core.Tower;
 import td.view.Text;
 
@@ -26,6 +27,12 @@ public final class Session {
     /** Волна уходит сама, как только перезарядится. Последние keep монет автоотправка не трогает. */
     public boolean auto;
     public int keep;
+    /** Когда последний раз включал способность: одно нажатие Minecraft присылает и дважды. */
+    int used = -99;
+    /** О какой заряженной способности меча и лука уже был звук. */
+    final Skill[] ready = new Skill[2];
+    /** Панель предметов ждёт обновления: игрок сейчас натягивает лук. */
+    boolean stale;
 
     Session(Player p, Match match, Game.Gamer g) {
         this.p = p;

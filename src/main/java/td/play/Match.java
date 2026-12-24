@@ -19,21 +19,27 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.util.RayTraceResult;
 import td.core.Ev;
 import td.core.Game;
 import td.core.Mob;
 import td.core.Potion;
 import td.core.Rules;
+import td.core.Skill;
 import td.core.Tower;
 import td.ui.BuildMenu;
 import td.ui.Items;
 import td.ui.Menu;
 import td.ui.TowerMenu;
+import td.ui.WeaponMenu;
 import td.view.Arena;
 import td.view.Hud;
 import td.view.Show;
@@ -45,6 +51,8 @@ public final class Match {
     private static final double REACH = 90;
     /** Сколько секунд команда ждёт вышедших, прежде чем проиграть. */
     private static final int WAIT = 60;
+    /** Метка стрел Пулемёта. */
+    static final String BURST = "td_burst";
 
     public final Game game;
     public final Arena arena;
@@ -64,6 +72,13 @@ public final class Match {
         this.arena = arena;
         game = new Game(o);
         show = new Show(arena, game);
+        show.eye = id -> {
+            for (Session s : people.values()) if (s.g.id == id) {
+                Location l = s.p.getEyeLocation();
+                return l.add(l.getDirection().multiply(2)).subtract(0, 0.9, 0); // чуть впереди и ниже глаз, чтобы не закрыть экран
+            }
+            return null;
+        };
     }
 
     Session seat(Player p, Game.Gamer g) {
@@ -76,6 +91,7 @@ public final class Match {
         p.setHealth(20);
         p.setFoodLevel(20);
         if (p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE) != null) p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).setBaseValue(6);
+        if (p.getAttribute(Attribute.ENTITY_INTERACTION_RANGE) != null) p.getAttribute(Attribute.ENTITY_INTERACTION_RANGE).setBaseValue(4.5);
         p.teleport(arena.lookout(g.team));
         p.setFlying(true);
         huds.put(p.getUniqueId(), new Hud(s));
@@ -133,16 +149,16 @@ public final class Match {
     // ---------- панель предметов ----------
 
     public void hotbar(Session s) {
+        s.stale = s.p.hasActiveItem();
+        if (s.stale) return; // замена лука в руке сбила бы натяжение: обновит tick()
         ItemStack[] bar = new ItemStack[9];
         bar[0] = Items.of(Material.BLAZE_ROD, Text.of("Жезл строителя", Text.GOLD), Text.of("ПКМ по клетке: построить или улучшить", Text.GRAY), Text.of("Shift + ПКМ: повторить последнее", Text.GRAY));
         bar[1] = Items.of(Material.CHEST, 1, s.auto, Text.of("Войска", Text.GOLD), List.of(Text.of("ПКМ: собрать волну и отправить врагу", Text.GRAY), Text.of("ЛКМ: послать ту же волну ещё раз", Text.GRAY), Text.of("Shift + ЛКМ: автоотправка " + (s.auto ? "включена" : "выключена"), s.auto ? Text.GOOD : Text.GRAY)));
-        bar[2] = Items.of(Material.STONE_BRICKS, Text.of("Лавка замка", Text.GOLD), Text.of("Шахта, лук и зелья", Text.GRAY));
-        bar[3] = Items.of(Material.BOW, Text.line(Text.GOLD, "Лук ", Text.WHITE, Text.roman(s.g.bow + 1)), Text.of("Стреляй по мобам на своей дороге", Text.GRAY));
-        bar[3].editMeta(m -> { // с бесконечностью стрела не тратится
-            m.addEnchant(Enchantment.INFINITY, 1, true);
-            m.setEnchantmentGlintOverride(false);
-        });
+        bar[2] = Items.of(Material.STONE_BRICKS, Text.of("Лавка замка", Text.GOLD), Text.of("Шахта, меч, лук и зелья", Text.GRAY));
+        bar[3] = weapon(s, false);
+        bar[3].editMeta(m -> m.addEnchant(Enchantment.INFINITY, 1, true)); // стрела не тратится
         if (s.potion != null) bar[4] = bottle(s.potion);
+        bar[5] = weapon(s, true);
         bar[6] = Items.guide();
         bar[7] = new ItemStack(Material.ARROW);
         bar[8] = Items.of(Material.CLOCK, Text.of("Матч", Text.GOLD), Text.of("Начать бой раньше или сдаться", Text.GRAY));
@@ -150,6 +166,20 @@ public final class Match {
             ItemStack have = s.p.getInventory().getItem(i);
             if (bar[i] == null ? have != null : !bar[i].equals(have)) s.p.getInventory().setItem(i, bar[i]);
         }
+    }
+
+    /** Меч или лук. Полоска прочности показывает заряд способности, а когда он полный, оружие светится. */
+    private static ItemStack weapon(Session s, boolean sword) {
+        Skill k = s.g.skill(sword);
+        int lv = sword ? s.g.sword : s.g.bow, have = s.g.hits[sword ? 0 : 1];
+        ItemStack i = Items.of(WeaponMenu.blade(sword, lv), Text.line(Text.GOLD, sword ? "Меч " : "Лук ", Text.WHITE, Text.roman(lv + 1)), Text.of(sword ? "ЛКМ: бить мобов на своей дороге" : "ПКМ: стрелять по мобам на своей дороге", Text.GRAY),
+            Text.line(Text.GRAY, sword ? "ПКМ: " : "ЛКМ: ", Text.WHITE, k.title, Text.GRAY, ", заряжается за " + Text.plural(k.hits, "попадание", "попадания", "попаданий")));
+        i.editMeta(Damageable.class, m -> {
+            m.setMaxDamage(k.hits + 1);
+            m.setDamage(k.hits - have);
+            m.setEnchantmentGlintOverride(have >= k.hits);
+        });
+        return i;
     }
 
     private static final Map<Potion, Color> TINT = Map.of(Potion.FREEZE, Color.fromRGB(0x9CD8FF), Potion.INFERNO, Color.fromRGB(0xFF7A1A), Potion.STORM, Color.fromRGB(0xE8E060), Potion.METEOR, Color.fromRGB(0xB03A2E), Potion.HEAL, Color.fromRGB(0xF82423), Potion.SPEED, Color.fromRGB(0x33EBFF));
@@ -222,15 +252,96 @@ public final class Match {
         s.p.swingMainHand();
     }
 
-    /** Стрела игрока попала в куклу моба. */
-    void hit(Session s, Game.Unit u) {
+    /** Стрела игрока попала в куклу моба. burst: стрела Пулемёта. */
+    void hit(Session s, Game.Unit u, boolean burst) {
         if (u.team != s.g.team) {
             s.hint(Text.of("Стрелять можно только на своей дороге", Text.BAD));
             return;
         }
-        Game.Deny no = game.shoot(s.g, u.id);
-        if (no == null) s.p.playSound(s.p, Sound.ENTITY_ARROW_HIT_PLAYER, 0.5f, 1.2f);
-        else s.say(no);
+        Game.Deny no = game.shoot(s.g, u.id, burst);
+        if (no == null) {
+            s.p.playSound(s.p, Sound.ENTITY_ARROW_HIT_PLAYER, burst ? 0.2f : 0.5f, 1.2f);
+            if (!burst) charge(s, false);
+        } else if (!burst) s.say(no);
+    }
+
+    /** Удар мечом по кукле моба. */
+    void slash(Session s, Game.Unit u) {
+        if (u.team != s.g.team) {
+            s.hint(Text.of("Бить можно только на своей дороге", Text.BAD));
+            return;
+        }
+        Game.Deny no = game.slash(s.g, u.id, !s.p.isFlying() && !s.p.isOnGround() && s.p.getFallDistance() > 0);
+        if (no == null) charge(s, true);
+        else if (no != Game.Deny.COOLDOWN) s.say(no); // слишком частый удар просто не считается
+    }
+
+    private void charge(Session s, boolean sword) {
+        Skill k = s.g.skill(sword);
+        int have = s.g.hits[sword ? 0 : 1];
+        hotbar(s);
+        if (have < k.hits) s.hint(Text.line(Text.GRAY, k.title + "  ", Text.SKY, have + " / " + k.hits));
+        else s.hint(Text.line(Text.GOLD, k.title + " заряжен" + (k == Skill.FLAME ? "о" : k == Skill.QUAKE || k == Skill.BAZOOKA ? "а" : k == Skill.SPIKES ? "ы" : ""), Text.WHITE, sword ? ": жми ПКМ" : ": жми ЛКМ"));
+        if (have == k.hits && s.ready[sword ? 0 : 1] != k) {
+            s.ready[sword ? 0 : 1] = k;
+            s.p.playSound(s.p, Sound.BLOCK_BEACON_POWER_SELECT, 0.6f, 1.6f);
+        }
+    }
+
+    /** Включает способность меча вокруг игрока или лука там, куда он смотрит. */
+    void use(Session s, boolean sword) {
+        if (game.phase == Game.Phase.END || Math.abs(game.t - s.used) < 6) return;
+        Skill k = s.g.skill(sword);
+        int have = s.g.hits[sword ? 0 : 1];
+        if (have < k.hits) {
+            s.hint(Text.line(Text.GRAY, k.title + ": нужно ещё ", Text.WHITE, Text.plural(k.hits - have, "попадание", "попадания", "попаданий")));
+            return;
+        }
+        s.used = game.t;
+        double at = -1;
+        int unit = -1;
+        if (sword) {
+            Location l = s.p.getLocation();
+            double[] n = arena.track.nearest(arena.map.worldX(s.g.team, l.getX()), l.getZ());
+            double up = l.getY() - arena.map.roadY(n[0]) - 1;
+            if (arena.map.side(l.getX()) == s.g.team && n[1] < 7 && up > -4 && up < 8) at = n[0];
+            else {
+                s.hint(Text.of("Подойди к своей дороге", Text.BAD));
+                return;
+            }
+        } else if (k != Skill.GATLING) {
+            Location eye = s.p.getEyeLocation();
+            RayTraceResult r = arena.world.rayTraceEntities(eye, eye.getDirection(), 140, 0.7, e -> {
+                Game.Unit u = show.dolls.unit(e);
+                return u != null && u.team == s.g.team;
+            });
+            Game.Unit u = r == null ? null : show.dolls.unit(r.getHitEntity());
+            double[] road = u != null || k == Skill.SNIPER ? null : arena.roadTarget(s.p, REACH);
+            if (u != null) {
+                unit = u.id;
+                at = u.s;
+            } else if (road != null && (int) road[0] == s.g.team) at = road[1];
+            else {
+                s.hint(Text.of(k == Skill.SNIPER ? "Наведись на моба" : "Целься в свою дорогу", Text.BAD));
+                return;
+            }
+        } else at = 0;
+        if (!s.say(game.use(s.g, sword, at, unit))) return;
+        s.ready[sword ? 0 : 1] = null;
+        s.p.swingMainHand();
+        hotbar(s);
+    }
+
+    /** Очередь Пулемёта: стрелы летят, куда смотрит игрок. */
+    private void burst(Session s) {
+        Location eye = s.p.getEyeLocation();
+        Arrow a = arena.world.spawnArrow(eye.clone().add(eye.getDirection().multiply(0.8)), eye.getDirection(), 3.2f, 1.6f, Arrow.class);
+        a.setShooter(s.p);
+        a.addScoreboardTag(BURST);
+        a.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+        a.setPersistent(false);
+        a.setLifetimeTicks(1150);
+        s.p.playSound(s.p, Sound.ENTITY_ARROW_SHOOT, 0.35f, 1.6f);
     }
 
     // ---------- тик ----------
@@ -252,6 +363,8 @@ public final class Match {
             phase();
         }
         for (Session s : new ArrayList<>(people.values())) {
+            if (s.stale) hotbar(s);
+            if (s.g.gatling > game.t && over < 0 && game.t % 4 == 0 && s.p.getInventory().getItemInMainHand().getType() == Material.BOW) burst(s);
             if (game.t % 5 == 0 && over < 0) huds.get(s.p.getUniqueId()).tick();
             if (game.t % 10 == 0 && s.p.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu m) {
                 if (m.stale()) s.p.closeInventory();
@@ -265,7 +378,9 @@ public final class Match {
     private void tell(Ev e) {
         switch (e.type) {
             case WAVE -> {
-                for (Session s : people.values()) if (s.g.team == e.team) {
+                for (Session s : people.values()) {
+                    if (s.g.id == e.player) s.hint(Text.line(Text.GRAY, "Волна ушла: ", Text.WHITE, Text.plural(e.count, "моб", "моба", "мобов"), Text.GRAY, ", принесёт до ", Text.EXP, Text.num(game.reward(s.g, s.g.last)) + " опыта"));
+                    if (s.g.team != e.team) continue;
                     s.hint(Text.line(Text.BAD, "Враг отправил волну: ", Text.WHITE, Text.plural(e.count, "моб", "моба", "мобов")));
                     s.p.playSound(s.p, Sound.BLOCK_BELL_USE, 0.6f, 0.8f);
                 }
@@ -273,6 +388,12 @@ public final class Match {
             case DIE -> {
                 if (e.player < 0 || e.coins <= 0 || game.players.get(e.player).bot) return;
                 show.fx.popup(show.dolls.at(e.unit, 1.15), Text.bold("+" + Text.num(e.coins), Text.GOLD));
+            }
+            case DONE -> {
+                for (Session s : people.values()) if (s.g.id == e.player) {
+                    s.hint(Text.line(Text.GRAY, "Волна погибла: ", Text.EXP, "+" + Text.num(e.wave.exp) + " опыта", Text.GRAY, e.wave.damage > 0 ? ", замку врага -" + Text.num(Math.ceil(e.wave.damage)) : ""));
+                    s.p.playSound(s.p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.3f, 0.8f);
+                }
             }
             case LOST -> {
                 if (e.player < 0) return;

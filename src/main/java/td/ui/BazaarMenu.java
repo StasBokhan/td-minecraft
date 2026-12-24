@@ -11,7 +11,7 @@ import td.core.Rules;
 import td.play.Session;
 import td.view.Text;
 
-/** Лавка замка: золотая шахта, лук и зелья. */
+/** Лавка замка: золотая шахта, меч, лук и зелья. */
 public final class BazaarMenu extends Menu {
     private final Session s;
 
@@ -55,21 +55,17 @@ public final class BazaarMenu extends Menu {
         put(11, Items.of(Material.RAW_GOLD_BLOCK, m + 1, false, Text.line(Text.WHITE, "Золотая шахта ", Text.GOLD, Text.roman(m + 1)), lore), c -> {
             if (s.say(g.mine(s.g))) p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.8f);
         });
-        int b = s.g.bow;
-        List<Component> bow = new ArrayList<>();
-        bow.add(Text.line(Text.GRAY, "Урон ", Text.WHITE, Text.dec(Rules.BOW[b]), Text.GRAY, ", выстрел раз в секунду"));
-        bow.add(Text.of("Стреляй по мобам на своей дороге сам", Text.GRAY));
-        bow.add(Component.empty());
-        if (b < Rules.BOW.length - 1) {
-            bow.add(Text.line(Text.GRAY, "Следующий: урон ", Text.WHITE, Text.dec(Rules.BOW[b + 1]), Text.GRAY, " за ", Text.GOLD, Text.coins(Rules.BOW_COST[b + 1])));
-            bow.add(need(s.g.coins >= Rules.BOW_COST[b + 1], "ЛКМ: улучшить", Rules.BOW_COST[b + 1] - s.g.coins, "монет"));
-        } else bow.add(Text.of("Лучше лука не бывает", Text.GOLD));
-        put(15, Items.of(Material.BOW, b + 1, false, Text.line(Text.WHITE, "Лук ", Text.GOLD, Text.roman(b + 1)), bow), c -> {
-            if (s.say(g.bow(s.g))) {
-                p.playSound(p, Sound.ENTITY_ARROW_HIT_PLAYER, 0.6f, 1f);
-                s.match.hotbar(s);
-            }
-        });
+        for (int i = 0; i < 2; i++) {
+            boolean sword = i == 0;
+            int lv = sword ? s.g.sword : s.g.bow;
+            double[] dmg = sword ? Rules.SWORD : Rules.BOW;
+            List<Component> l = new ArrayList<>(Stats.weapon(dmg, lv, sword ? Rules.SWORD_PERIOD : Rules.BOW_PERIOD));
+            l.add(Text.line(Text.GRAY, "Способность: ", Text.WHITE, s.g.skill(sword).title));
+            l.add(Component.empty());
+            if (lv < dmg.length - 1) l.add(Text.line(Text.GRAY, "Следующий уровень: ", Text.GOLD, Text.coins((sword ? Rules.SWORD_COST : Rules.BOW_COST)[lv + 1])));
+            l.add(Text.of("ЛКМ: уровни и способности", Text.GOOD));
+            put(13 + i * 2, Items.of(WeaponMenu.blade(sword, lv), 1, false, Text.line(Text.WHITE, sword ? "Меч " : "Лук ", Text.GOLD, Text.roman(lv + 1)), l), c -> new WeaponMenu(s).open());
+        }
         int[] at = {28, 29, 30, 31, 33, 34};
         for (int i = 0; i < Potion.values().length; i++) {
             Potion k = Potion.values()[i];

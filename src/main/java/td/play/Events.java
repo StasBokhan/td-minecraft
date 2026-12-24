@@ -1,6 +1,7 @@
 package td.play;
 
 import com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -118,6 +119,12 @@ public final class Events implements Listener {
             case SPLASH_POTION -> {
                 if (right) s.match.cast(s);
             }
+            case WOODEN_SWORD, STONE_SWORD, IRON_SWORD -> {
+                if (right) s.match.use(s, true);
+            }
+            case BOW -> {
+                if (left) s.match.use(s, false);
+            }
             case CLOCK -> {
                 if (right) new MatchMenu(s).open();
             }
@@ -128,6 +135,23 @@ public final class Events implements Listener {
     @EventHandler
     public void useEntity(PlayerInteractEntityEvent e) {
         e.setCancelled(true);
+        Session s = session(e.getPlayer());
+        if (s != null && e.getHand() == EquipmentSlot.HAND && sword(e.getPlayer())) s.match.use(s, true);
+    }
+
+    private static boolean sword(Player p) {
+        return Tag.ITEMS_SWORDS.isTagged(p.getInventory().getItemInMainHand().getType());
+    }
+
+    /** Удар по кукле моба. Сам Minecraft урон не считает: всё решают правила. */
+    @EventHandler
+    public void attack(PrePlayerAttackEntityEvent e) {
+        e.setCancelled(true);
+        Session s = session(e.getPlayer());
+        if (s == null) return;
+        Game.Unit u = s.match.show.dolls.unit(e.getAttacked());
+        if (u != null && sword(e.getPlayer())) s.match.slash(s, u);
+        else if (e.getPlayer().getInventory().getItemInMainHand().getType() == Material.BOW) s.match.use(s, false);
     }
 
     @EventHandler
@@ -161,7 +185,7 @@ public final class Events implements Listener {
         if (e.getHitEntity() != null) {
             Session s = session(p);
             Game.Unit u = s == null ? null : s.match.show.dolls.unit(e.getHitEntity());
-            if (u != null) s.match.hit(s, u);
+            if (u != null) s.match.hit(s, u, e.getEntity().getScoreboardTags().contains(Match.BURST));
         }
         e.getEntity().remove();
     }

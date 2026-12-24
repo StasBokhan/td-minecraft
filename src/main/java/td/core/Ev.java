@@ -14,7 +14,9 @@ public final class Ev {
         /** Стрела, ядро, взрыв, волна по всем в радиусе, огненный шар, зверь, удар голема. */
         ARROW, BOMB, BOOM, PULSE, BALL, BEAST, GOLEM,
         /** Молния башни, молния зелья, лучи и разряд Пиявки, выстрел стража. */
-        ZAP, SKY, BEAM, RAY, GUARD
+        ZAP, SKY, BEAM, RAY, GUARD,
+        /** Удар мечом, способность оружия, отправленная волна кончилась. */
+        SLASH, SKILL, DONE
     }
 
     public final Type type;
@@ -23,6 +25,8 @@ public final class Ev {
     public Game.Unit unit;
     public List<Game.Unit> units = List.of();
     public Game.Cloud cloud;
+    public Game.Wave wave;
+    public Skill skill;
     public double s, side, radius, damage, coins;
     public int player = -1, count;
     /** Горящая стрела, камикадзе, выжженная клетка. */
@@ -44,6 +48,8 @@ public final class Ev {
 
     Ev units(List<Game.Unit> l) { units = l; return this; }
     Ev cloud(Game.Cloud c) { cloud = c; return this; }
+    Ev wave(Game.Wave w) { wave = w; return this; }
+    Ev skill(Skill k) { skill = k; return this; }
     Ev at(double s, double side) { this.s = s; this.side = side; return this; }
     Ev radius(double r) { radius = r; return this; }
     Ev damage(double d) { damage = d; return this; }

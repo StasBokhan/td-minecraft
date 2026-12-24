@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import td.core.Game;
 import td.core.Mob;
 import td.core.Rules;
+import td.core.Skill;
 import td.core.Tower;
 import td.core.Track;
 
@@ -97,5 +98,58 @@ class RulesTest {
         double before = me.coins;
         assertNull(g.sell(me, g.teams[0].at(spot(8)).id));
         assertEquals(before + 100, me.coins);
+    }
+
+    /** Матч без ботов, где враг уже послал волну из 12 мобов этого уровня. */
+    private static Game wave(Mob k, int lv) {
+        Game g = game(Rules.Pricing.NORMAL, Rules.Arma.BOLT, 1, 0, 3, false);
+        Game.Gamer foe = g.players.get(1);
+        g.players.get(0).coins = foe.coins = foe.exp = 1e6;
+        while (foe.level(k) < lv) g.unlock(foe, k);
+        g.ready();
+        assertNull(g.send(foe, new ArrayList<>(Collections.nCopies(12, k))));
+        return g;
+    }
+
+    @Test
+    void everyAbilityChargesFromHitsAndHurts() {
+        for (Skill k : Skill.values()) {
+            Game g = wave(Mob.CREEPER, 5);
+            Game.Gamer me = g.players.get(0);
+            int i = k.blade ? 0 : 1;
+            assertNull(g.learn(me, k));
+            assertEquals(Game.Deny.CHARGE, g.use(me, k.blade, 0, -1));
+            while (me.hits[i] < k.hits) {
+                g.tick();
+                assertTrue(g.t < 20 * 120, k.title + " не заряжается");
+                if (g.teams[0].mobs.isEmpty()) continue;
+                int id = g.teams[0].mobs.get(0).id;
+                if (k.blade) g.slash(me, id, false);
+                else g.shoot(me, id, false);
+            }
+            Game.Unit aim = g.teams[0].mobs.get(0);
+            double before = me.damage;
+            assertNull(g.use(me, k.blade, aim.s, aim.id));
+            assertEquals(0, me.hits[i]);
+            if (k == Skill.GATLING) assertNull(g.shoot(me, aim.id, true));
+            for (int t = 0; t < 40; t++) g.tick();
+            assertTrue(me.damage > before, k.title + " никого не ранит");
+        }
+    }
+
+    /** Половинки слизня и скелет без скакуна не сбивают счёт волны. */
+    @Test
+    void deadWaveBringsPromisedExperience() {
+        for (Mob k : List.of(Mob.ZOMBIE, Mob.SLIME, Mob.SKELETON)) {
+            Game g = wave(k, 2);
+            Game.Gamer foe = g.players.get(1);
+            while (foe.done == null) {
+                g.tick();
+                assertTrue(g.t < 20 * 300, k.title + ": волна не кончается");
+                for (Game.Unit m : new ArrayList<>(g.teams[0].mobs)) g.shoot(g.players.get(0), m.id, true);
+            }
+            assertTrue(g.teams[0].mobs.stream().allMatch(m -> m.dead));
+            assertEquals(g.reward(foe, foe.last), foe.done.exp);
+        }
     }
 }

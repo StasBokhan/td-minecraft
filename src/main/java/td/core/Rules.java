@@ -27,8 +27,14 @@ public final class Rules {
     /** Лук: урон и цена в монетах. */
     public static final double[] BOW = {6.75, 11, 16.5};
     public static final int[] BOW_COST = {0, 1000, 2000};
+    /** Меч: дерево, камень, железо. */
+    public static final double[] SWORD = {6, 10, 12};
+    public static final int[] SWORD_COST = {0, 1000, 2000};
 
     // ---------- оценки ----------
+
+    /** Откат удара мечом и выстрела, с. Во сколько раз больнее удар в падении. */
+    public static final double SWORD_PERIOD = 0.6, BOW_PERIOD = 1, SWORD_CRIT = 1.5;
 
     /** На столько блоков радиусы башен больше табличных: дорога шире, а клетки стоят от неё чуть дальше, чем на CubeCraft. */
     public static final double REACH = 2;

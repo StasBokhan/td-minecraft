@@ -83,7 +83,7 @@ public final class Hud {
         });
         l.add(Component.empty());
         l.add(Text.line(Text.GOLD, "⛃ " + Text.num(g.coins), Text.DIM, "  +" + Text.num(game.income(g)) + "/с"));
-        l.add(Text.line(Text.EXP, "✦ " + Text.num(g.exp), Text.DIM, "  опыт"));
+        l.add(Text.line(Text.EXP, "✦ " + Text.num(g.exp), Text.DIM, "  опыт" + (g.done == null ? "" : ", волна +" + Text.num(g.done.exp))));
         l.add(Text.line(Text.GRAY, "⛏ Шахта ", Text.WHITE, Text.roman(g.mine + 1)));
         l.add(Component.empty());
         l.add(wave(wait));
