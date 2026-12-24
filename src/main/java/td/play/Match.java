@@ -28,6 +28,7 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 import td.core.Ev;
 import td.core.Game;
 import td.core.Mob;
@@ -334,8 +335,9 @@ public final class Match {
 
     /** Очередь Пулемёта: стрелы летят, куда смотрит игрок. */
     private void burst(Session s) {
-        Location eye = s.p.getEyeLocation();
-        Arrow a = arena.world.spawnArrow(eye.clone().add(eye.getDirection().multiply(0.8)), eye.getDirection(), 3.2f, 1.6f, Arrow.class);
+        Location eye = s.p.getEyeLocation(), from = eye.clone().add(eye.getDirection().multiply(2.5)).subtract(0, 0.4, 0); // впереди и ниже глаз: стрела не мелькает на весь экран
+        Vector aim = eye.clone().add(eye.getDirection().multiply(30)).subtract(from).toVector();
+        Arrow a = arena.world.spawnArrow(from, aim, 3.2f, 1.6f, Arrow.class);
         a.setShooter(s.p);
         a.addScoreboardTag(BURST);
         a.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
