@@ -765,6 +765,8 @@ public final class NewYear extends Realm {
         }
         for (int s = -1; s <= 1; s += 2) for (int k = 1; k <= 9; k++) for (int dz = 0; dz < 2; dz++) for (int dx = 0; dx < 2; dx++) b.set(44 + s * 5 + dx, LAKE + k, 144 + dz, k % 4 == 0 ? "sea_lantern" : "blue_ice");
         for (int dx = -5; dx <= 6; dx++) for (int dz = 0; dz < 2; dz++) for (int k = 0; k < 3; k++) if (k < 2 || dx % 2 == 0) b.set(44 + dx, LAKE + 10 + k + (Math.abs(dx * 2 - 1) < 7 ? 1 : 0), 144 + dz, k == 1 && dx % 3 == 0 ? "sea_lantern" : "packed_ice");
+        useBox(38, 131, 52, 146);
+        path(b, new double[][] {{45, 130}, {45, 143}}, 1.8);
         for (int[] q : new int[][] {{72, 160}, {40, 156}}) { // ледяные башенки
             int tall = q[0] == 72 ? 13 : 9;
             for (int k = 1; k <= tall; k++) for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) {

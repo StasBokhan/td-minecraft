@@ -208,11 +208,11 @@
         },
         {
           "ticks": 14800,
-          "value": "#ffffff"
+          "value": "#58ffff"
         },
         {
           "ticks": 16400,
-          "value": "#ffffff"
+          "value": "#58ffff"
         },
         {
           "ticks": 16600,
@@ -224,11 +224,11 @@
         },
         {
           "ticks": 17600,
-          "value": "#ff7a6a"
+          "value": "#ff7642"
         },
         {
           "ticks": 18600,
-          "value": "#ff7a6a"
+          "value": "#ff7642"
         },
         {
           "ticks": 18800,
@@ -281,11 +281,11 @@
         },
         {
           "ticks": 14800,
-          "value": "#ffffff"
+          "value": "#2cffff"
         },
         {
           "ticks": 16400,
-          "value": "#ffffff"
+          "value": "#2cffff"
         },
         {
           "ticks": 16600,
@@ -297,11 +297,11 @@
         },
         {
           "ticks": 17600,
-          "value": "#ff8a7a"
+          "value": "#ff734e"
         },
         {
           "ticks": 18600,
-          "value": "#ff8a7a"
+          "value": "#ff734e"
         },
         {
           "ticks": 18800,
@@ -334,11 +334,11 @@
         },
         {
           "ticks": 14800,
-          "value": "#ffffff"
+          "value": "#a5ffff"
         },
         {
           "ticks": 16400,
-          "value": "#ffffff"
+          "value": "#a5ffff"
         },
         {
           "ticks": 16600,
@@ -350,11 +350,11 @@
         },
         {
           "ticks": 17600,
-          "value": "#ffc0b0"
+          "value": "#ffd08a"
         },
         {
           "ticks": 18600,
-          "value": "#ffc0b0"
+          "value": "#ffd08a"
         },
         {
           "ticks": 18800,
@@ -403,11 +403,11 @@
         },
         {
           "ticks": 17600,
-          "value": 0.8
+          "value": 0.85
         },
         {
           "ticks": 18600,
-          "value": 0.8
+          "value": 0.85
         },
         {
           "ticks": 18800,
