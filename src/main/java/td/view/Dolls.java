@@ -18,6 +18,7 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.*;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
 import td.core.Game;
 import td.core.Mob;
 
@@ -63,6 +64,15 @@ public final class Dolls {
             bar = -1;
             fire = cold = false;
             for (Entity e : made) all.add(e);
+            if (a.map.id.equals("newyear")) cap(body);
+        }
+
+        /** На новогодней карте все, кто без шлема, идут в красных колпаках. */
+        void cap(LivingEntity e) {
+            if (!(e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof Giant) || !e.getEquipment().getHelmet().isEmpty()) return;
+            ItemStack h = new ItemStack(Material.LEATHER_HELMET);
+            h.editMeta(LeatherArmorMeta.class, m -> m.setColor(Color.fromRGB(0xD81E1E)));
+            e.getEquipment().setHelmet(h);
         }
 
         void remove() {

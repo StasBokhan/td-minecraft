@@ -27,7 +27,7 @@ import org.bukkit.entity.Turtle;
 import org.bukkit.util.Vector;
 import org.joml.Matrix4f;
 
-/** Жизнь вокруг дороги: рыбы за стеклом куполов, аэромобили между небоскрёбами, дыхание дракона. На правила не влияет и работает только на карте, где сейчас люди. */
+/** Жизнь вокруг дороги: рыбы за стеклом куполов, аэромобили между небоскрёбами, дыхание дракона, зимний праздник. На правила не влияет и работает только на карте, где сейчас люди. */
 public final class Ambience {
     /** Аэромобиль из нескольких блоков летит по прямой от a до b. */
     private record Car(List<BlockDisplay> parts, Vector a, Vector b, double speed, double[] at) {}
@@ -39,11 +39,13 @@ public final class Ambience {
     private final World w;
     private final List<Entity> fish = new ArrayList<>();
     private final List<Car> cars = new ArrayList<>();
+    private final Winter winter;
     private int t;
 
     public Ambience(Arena arena) {
         this.arena = arena;
         w = arena.world;
+        winter = new Winter(arena);
     }
 
     public void tick() {
@@ -57,6 +59,7 @@ public final class Ambience {
                 if (t % HOP == 0) drive();
             }
             case "medieval" -> breathe();
+            case "newyear" -> winter.tick();
             default -> { }
         }
     }
@@ -66,6 +69,7 @@ public final class Ambience {
         for (Car c : cars) for (Entity e : c.parts) e.remove();
         fish.clear();
         cars.clear();
+        winter.stop();
     }
 
     // ---------- рыбы ----------
@@ -182,6 +186,6 @@ public final class Ambience {
 
     /** Есть ли что показывать: для проверки на GitHub. */
     public int size() {
-        return fish.size() + cars.size();
+        return fish.size() + cars.size() + winter.size();
     }
 }

@@ -23,6 +23,9 @@ final class Castle {
     /** Подводный дворец: призмарин и белый кварц. */
     static final Style CORAL = new Style(new Mix(37, "prismarine_bricks", 9, "prismarine", 2.4, "dark_prismarine", 0.8), new Mix(38, "dark_prismarine", 6, "prismarine_bricks", 2, "warped_planks", 1),
         new Mix(39, "smooth_quartz", 5, "calcite", 3, "polished_diorite", 2), "smooth_quartz", "dark_prismarine", "prismarine_bricks", "prismarine_brick_slab", "prismarine_brick_stairs", Top.DOME);
+    /** Ледяной дворец: в стенах кое-где светятся фонари. */
+    static final Style FROST = new Style(new Mix(47, "packed_ice", 9, "blue_ice", 2.4, "snow_block", 1.1, "sea_lantern", 0.09), new Mix(48, "blue_ice", 5, "packed_ice", 2, "light_blue_concrete", 1),
+        new Mix(49, "snow_block", 6, "packed_ice", 2, "smooth_quartz", 2), "smooth_quartz", "blue_ice", "packed_ice", "smooth_quartz_slab", "smooth_quartz_stairs", Top.DOME);
     /** Глубина двора и половина его ширины. */
     static final int DEEP = 27, HALF = 14;
 

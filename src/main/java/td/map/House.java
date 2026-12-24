@@ -28,7 +28,7 @@ final class House {
     static final Look CABIN = new Look("stripped_spruce_log", new Mix(910, "spruce_log[axis=x]", 1), "white_wool", "spruce", "spruce", "spruce", COBBLE);
     static final Look BARN = new Look("dark_oak_log", new Mix(911, "red_terracotta", 6, "red_concrete", 1), "dark_oak", "spruce", "spruce", "birch", COBBLE);
 
-    private static final String[] POTS = {"potted_poppy", "potted_dandelion", "potted_cornflower", "potted_red_tulip", "potted_azure_bluet", "potted_pink_tulip", "potted_oxeye_daisy", "potted_allium"};
+    private static final String[] POTS = {"potted_poppy", "potted_dandelion", "potted_cornflower", "potted_red_tulip", "potted_azure_bluet", "potted_pink_tulip", "potted_oxeye_daisy", "potted_allium"}, CANDLES = {"candle[candles=3,lit=true]", "red_candle[candles=2,lit=true]", "potted_spruce_sapling", "green_candle[candles=3,lit=true]"};
 
     private final Brush b;
     private final Look k;
@@ -36,7 +36,7 @@ final class House {
     /** Верх каждого этажа выше предыдущего на столько блоков. */
     private static final int STEP = 4;
     /** Щипец смотрит на улицу; второй этаж нависает; крыша поднимается по два блока на шаг. */
-    private boolean gable = true, jetty, steep;
+    private boolean gable = true, jetty, steep, festive;
     private int[] posts, sidePosts;
 
     House(Brush b, Look k, int w, int d, int floors, int salt) {
@@ -62,6 +62,12 @@ final class House {
 
     House steep() {
         steep = true;
+        return this;
+    }
+
+    /** К празднику: в окнах тёплый свет, вместо цветов свечи и ёлочки. */
+    House festive() {
+        festive = true;
         return this;
     }
 
@@ -180,7 +186,7 @@ final class House {
         if (n < 1) return;
         String face = nz > 0 ? "south" : nz < 0 ? "north" : nx > 0 ? "east" : "west";
         int from = n % 2 == 1 ? mid : mid, to = n % 2 == 1 ? mid : mid + 1;
-        for (int i = from; i <= to; i++) for (int y = 2; y <= 3; y++) put(i, y0 + y, at, nx, nz, 0, "glass_pane");
+        for (int i = from; i <= to; i++) for (int y = 2; y <= 3; y++) put(i, y0 + y, at, nx, nz, 0, festive ? "yellow_stained_glass_pane" : "glass_pane");
         boolean outside = clear(from, y0 + 2, at, nx, nz);
         if (n >= 3 && outside) for (int y = 2; y <= 3; y++) {
             put(from - 1, y0 + y, at, nx, nz, 1, k.trap + "_trapdoor[facing=" + face + ",open=true]");
@@ -188,7 +194,8 @@ final class House {
         }
         if (outside && r(from, y0, at + nx * 7 + nz * 13) < 0.72) for (int i = from; i <= to; i++) {
             put(i, y0 + 1, at, nx, nz, 1, k.trap + "_trapdoor[facing=" + face + ",half=top]");
-            put(i, y0 + 2, at, nx, nz, 1, POTS[(int) (r(i, y0, at + 5) * POTS.length)]);
+            String[] pots = festive ? CANDLES : POTS;
+            put(i, y0 + 2, at, nx, nz, 1, pots[(int) (r(i, y0, at + 5) * pots.length)]);
         }
     }
 
@@ -334,8 +341,8 @@ final class House {
         } else if (q < 0.6) {
             stand(0, d, k.wood.equals("oak") ? "oak_log[axis=x]" : "spruce_log[axis=x]");
             stand(1, d, k.wood.equals("oak") ? "oak_log[axis=x]" : "spruce_log[axis=x]");
-        } else if (q < 0.8) stand(0, d, "flowering_azalea");
-        if (r(4, 4, 4) < 0.5) stand(w - 1, d, "flowering_azalea");
+        } else if (q < 0.8) stand(0, d, festive ? "spruce_leaves[persistent=true]" : "flowering_azalea");
+        if (r(4, 4, 4) < 0.5) stand(w - 1, d, festive ? "spruce_leaves[persistent=true]" : "flowering_azalea");
     }
 
     private boolean open(int x, int y, int z) {
