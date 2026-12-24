@@ -161,7 +161,7 @@ public final class Commands implements BasicCommand {
             case "winner" -> m.game.winner;
             case "phase" -> m.game.phase.ordinal();
             case "towers" -> m.game.teams[s.g.team].towers.size();
-            case "foe" -> m.game.teams[1 - s.g.team].towers.size();
+            case "foe" -> m.game.teams[1 - s.g.team].towers.size() + m.game.players.stream().filter(q -> q.team != s.g.team).mapToInt(q -> q.mine + q.sent).sum(); // чем занят соперник
             case "levels" -> m.game.teams[s.g.team].towers.stream().mapToInt(w -> w.lv).sum();
             case "lane" -> m.game.teams[s.g.team].mobs.size();
             case "clouds" -> m.game.teams[s.g.team].clouds.size();

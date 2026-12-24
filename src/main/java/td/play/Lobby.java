@@ -51,6 +51,7 @@ public final class Lobby {
         this.plugin = plugin;
         this.arenas = arenas;
         arena = arenas.get(0);
+        arena.world.setTime(arena.map.time);
         life = new Ambience(arena);
     }
 
@@ -68,6 +69,7 @@ public final class Lobby {
     public void choose(Arena a, Player who) {
         if (match != null || a == arena) return;
         arena = a;
+        a.world.setTime(a.map.time); // часы у всех миров могут быть общими, поэтому каждый раз ставим время этой карты
         life.stop();
         life = new Ambience(a);
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -154,6 +156,7 @@ public final class Lobby {
     }
 
     Match run(Game.Options o) {
+        arena.world.setTime(arena.map.time);
         o.track = arena.track;
         o.mind = mind;
         match = new Match(arena, o);

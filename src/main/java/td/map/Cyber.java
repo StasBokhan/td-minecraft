@@ -58,8 +58,7 @@ public final class Cyber extends Realm {
         north = -80;
         ceiling = 240;
         time = 11200;
-        dusk = 12700;
-        storm = true;
+        dusk = 12500;
         look = new Point(GX - 5, DECK + 25, GZ - 6, 58, 24);
         rest = new Point(AXIS, PLAZA + 1, 107, 180, -2);
         sky = new Point(GX + 14, DECK + 44, GZ, 0, 0);

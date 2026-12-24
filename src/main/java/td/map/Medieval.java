@@ -580,6 +580,12 @@ public final class Medieval extends Realm {
         }
         b.set(x, y + 35, z, "lightning_rod");
         for (int k = 2; k <= 27; k++) b.set(x - 2, y + k, z, "ladder[facing=east]");
+        for (int k : new int[] {3, 11, 19}) { // этажи смотрителя
+            b.set(x + 1, y + k, z + 1, "barrel[facing=up]");
+            b.set(x + 1, y + k + 1, z + 1, "lantern");
+            b.set(x + 1, y + k, z - 1, k == 11 ? "red_bed[facing=west,part=foot]" : "bookshelf");
+            if (k == 11) b.set(x, y + k, z - 1, "red_bed[facing=west,part=head]");
+        }
         for (int k = 2; k <= 3; k++) b.set(x, y + k, z - 3, "spruce_door[facing=south,half=" + (k == 2 ? "lower" : "upper") + "]");
         b.set(x, y + 1, z - 5, "stone_brick_stairs[facing=south]");
         for (int k : new int[] {11, 19}) b.set(x, y + k, z + 3, "glass_pane");

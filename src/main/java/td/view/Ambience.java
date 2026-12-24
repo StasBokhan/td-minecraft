@@ -11,6 +11,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Cod;
@@ -80,8 +81,8 @@ public final class Ambience {
         });
         if (fish.size() >= SHOAL) return;
         Player p = people.get(r.nextInt(people.size()));
-        double a = r.nextDouble(Math.PI * 2), d = r.nextDouble(12, 50);
-        Location l = p.getLocation().add(Math.cos(a) * d, r.nextDouble(-6, 22), Math.sin(a) * d);
+        double a = Math.toRadians(p.getYaw() + r.nextDouble(-80, 80)), d = r.nextDouble(10, 46); // чаще там, куда человек смотрит
+        Location l = p.getLocation().add(-Math.sin(a) * d, r.nextDouble(-5, 5 + d / 3), Math.cos(a) * d);
         if (!wet(l)) return;
         double k = r.nextDouble();
         Class<? extends LivingEntity> kind = k < 0.6 ? TropicalFish.class : k < 0.72 ? Cod.class : k < 0.82 ? Salmon.class : k < 0.92 ? GlowSquid.class : k < 0.96 ? Nautilus.class : Turtle.class;
@@ -89,6 +90,7 @@ public final class Ambience {
         DyeColor[] dye = DyeColor.values();
         DyeColor body = dye[r.nextInt(dye.length)], mark = dye[r.nextInt(dye.length)];
         TropicalFish.Pattern pattern = TropicalFish.Pattern.values()[r.nextInt(TropicalFish.Pattern.values().length)];
+        double scale = r.nextDouble(1.5, 3); // мелкую рыбу Minecraft показывает только вблизи
         for (int i = 0; i < n; i++) {
             Location at = l.clone().add(r.nextDouble(-2, 2), r.nextDouble(-1, 1), r.nextDouble(-2, 2));
             if (!wet(at)) continue;
@@ -97,6 +99,7 @@ public final class Ambience {
                 e.setInvulnerable(true);
                 e.setCollidable(false);
                 e.setSilent(true);
+                if (e.getAttribute(Attribute.SCALE) != null) e.getAttribute(Attribute.SCALE).setBaseValue(scale);
                 if (e instanceof TropicalFish f) {
                     f.setBodyColor(body);
                     f.setPatternColor(mark);

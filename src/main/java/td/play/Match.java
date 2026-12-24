@@ -301,7 +301,6 @@ public final class Match {
             case PLAY -> all(Text.bold("Бой!", Text.GOLD), Text.of("Собери волну в сундуке и отправь", Text.WHITE), Sound.EVENT_RAID_HORN);
             case ARMA -> {
                 arena.world.setTime(arena.map.dusk);
-                arena.world.setStorm(arena.map.storm);
                 all(Text.bold("Армагеддон", Text.BAD), Text.of(game.arma.text, Text.WHITE), Sound.ENTITY_ENDER_DRAGON_GROWL);
             }
             case END -> end();

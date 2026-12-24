@@ -189,7 +189,7 @@ final class Nightmare {
     /** Чего ждать от врага: его лучшая атака на те деньги, что у него есть. Готовимся, только если не успеем ответить на ходу. */
     private void scout() {
         scoutAt = S.t + Rules.ticks(9);
-        record Case(Game d, List<List<Mob>> w, int[] lv, int owner, double cost) {}
+        record Case(List<List<Mob>> w, int[] lv, int owner) {}
         List<Case> cases = new ArrayList<>();
         Bot.Lane Ln = new Bot.Lane(S, p.team);
         for (Game.Gamer e : S.players) {
@@ -202,7 +202,7 @@ final class Nightmare {
                 if (n < (k == GIANT ? 1 : 6) || margin(Ln, p.team, k, l, Math.min(12, n), 0) > 2.5) continue;
                 List<List<Mob>> w = new ArrayList<>();
                 for (int left = n; left > 0; left -= 12) w.add(Bot.of(Math.min(12, left), k));
-                cases.add(new Case(S.draft(p.team, false), w, e.lv.clone(), e.id, n * k.cost[l - 1]));
+                cases.add(new Case(w, e.lv.clone(), e.id));
             }
         }
         if (cases.isEmpty()) {
@@ -210,10 +210,11 @@ final class Nightmare {
             return;
         }
         scouting = true;
+        Game base = S.draft(p.team, false);
         ask(() -> {
             Game.Fate worst = null;
             for (Case c : cases) {
-                Game.Fate f = c.d.play(p.team, c.w, c.lv, c.owner, 1, 15, 420);
+                Game.Fate f = base.draft(p.team, false).play(p.team, c.w, c.lv, c.owner, 1, 15, 420);
                 if (worst == null || f.damage() > worst.damage()) worst = f;
             }
             return worst;
@@ -379,11 +380,7 @@ final class Nightmare {
         List<Raid> ideas = ideas(p.coins - save + inc * wait, inc);
         if (ideas.isEmpty()) return;
         planning = true;
-        List<Game> d = new ArrayList<>(), d2 = new ArrayList<>();
-        for (int i = 0; i < ideas.size(); i++) {
-            d.add(S.draft(et, false));
-            d2.add(S.draft(et, false));
-        }
+        Game base = S.draft(et, false); // один снимок дороги снимаем здесь, а копии для каждой пробы делаются уже в стороне
         double[] purse = new double[S.players.size()];
         int foe = -1;
         for (Game.Gamer e : S.players) if (e.team == et) {
@@ -395,14 +392,14 @@ final class Nightmare {
             List<Raid> r = new ArrayList<>();
             for (int i = 0; i < ideas.size(); i++) {
                 Raid q = ideas.get(i);
-                Game.Fate f = d.get(i).play(et, q.waves, q.lv, p.id, 1 / 1.05, 15, 330);
+                Game.Fate f = base.draft(et, false).play(et, q.waves, q.lv, p.id, 1 / 1.05, 15, 330);
                 if (f.damage() > goal * WORTH) r.add(new Raid(q.waves, q.lv, q.coins, q.exp, f.damage()));
             }
             r.sort(Comparator.comparingDouble(q -> -score(q, goal)));
             Raid best = null;
             for (int i = 0; i < Math.min(4, r.size()); i++) {
                 Raid q = r.get(i);
-                double hurt = answered(d2.get(i), et, rich, purse[rich], q);
+                double hurt = answered(base.draft(et, false), et, rich, purse[rich], q);
                 Raid z = new Raid(q.waves, q.lv, q.coins, q.exp, hurt);
                 if (hurt > goal * WORTH && (best == null || score(z, goal) > score(best, goal))) best = z;
             }
