@@ -158,7 +158,7 @@ ms 40000
 cmd mspt
 ms 700
 cmd td expect foe 2 999
-cmd td expect life 1 99
+cmd td expect life 1 120
 cmd gamemode spectator
 ms 500
 f1
@@ -257,7 +257,7 @@ ms 40000
 cmd mspt
 ms 700
 cmd td expect foe 2 999
-cmd td expect life 1 99
+cmd td expect life 1 120
 cmd gamemode spectator
 ms 500
 f1

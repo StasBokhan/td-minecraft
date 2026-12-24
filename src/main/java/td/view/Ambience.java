@@ -33,7 +33,7 @@ public final class Ambience {
     private record Car(List<BlockDisplay> parts, Vector a, Vector b, double speed, double[] at) {}
 
     /** Сколько тиков клиент плавно ведёт машину до следующей точки. */
-    private static final int HOP = 20, CARS = 14, SHOAL = 34;
+    private static final int HOP = 20, CARS = 14, SHOAL = 60;
 
     private final Arena arena;
     private final World w;
@@ -51,7 +51,7 @@ public final class Ambience {
         if (w.getPlayers().isEmpty()) return;
         switch (arena.map.id) {
             case "ocean" -> {
-                if (t % 10 == 0) swim();
+                if (t % 8 == 0) swim();
             }
             case "cyber" -> {
                 if (t % HOP == 0) drive();
@@ -81,18 +81,18 @@ public final class Ambience {
         });
         if (fish.size() >= SHOAL) return;
         Player p = people.get(r.nextInt(people.size()));
-        double a = Math.toRadians(p.getYaw() + r.nextDouble(-80, 80)), d = r.nextDouble(10, 46); // чаще там, куда человек смотрит
-        Location l = p.getLocation().add(-Math.sin(a) * d, r.nextDouble(-5, 5 + d / 3), Math.cos(a) * d);
+        double a = Math.toRadians(p.getYaw() + r.nextDouble(-80, 80)), d = r.nextDouble(9, 40); // чаще там, куда человек смотрит
+        Location l = p.getLocation().add(-Math.sin(a) * d, r.nextDouble(-4, 4 + d / 3), Math.cos(a) * d);
         if (!wet(l)) return;
         double k = r.nextDouble();
         Class<? extends LivingEntity> kind = k < 0.6 ? TropicalFish.class : k < 0.72 ? Cod.class : k < 0.82 ? Salmon.class : k < 0.92 ? GlowSquid.class : k < 0.96 ? Nautilus.class : Turtle.class;
-        int n = kind == TropicalFish.class ? r.nextInt(3, 7) : k >= 0.82 ? 1 : 3;
+        int n = kind == TropicalFish.class ? r.nextInt(4, 9) : k >= 0.82 ? 1 : 3;
         DyeColor[] dye = DyeColor.values();
         DyeColor body = dye[r.nextInt(dye.length)], mark = dye[r.nextInt(dye.length)];
         TropicalFish.Pattern pattern = TropicalFish.Pattern.values()[r.nextInt(TropicalFish.Pattern.values().length)];
         double scale = r.nextDouble(1.5, 3); // мелкую рыбу Minecraft показывает только вблизи
         for (int i = 0; i < n; i++) {
-            Location at = l.clone().add(r.nextDouble(-2, 2), r.nextDouble(-1, 1), r.nextDouble(-2, 2));
+            Location at = l.clone().add(r.nextDouble(-3, 3), r.nextDouble(-1.5, 1.5), r.nextDouble(-3, 3));
             if (!wet(at)) continue;
             fish.add(w.spawn(at, kind, false, e -> {
                 e.setPersistent(false);

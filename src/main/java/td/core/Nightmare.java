@@ -117,7 +117,9 @@ final class Nightmare {
             watching = true;
             Game d = S.draft(p.team, true);
             for (Game.Unit m : d.teams[p.team].mobs) m.hp *= TOUGH;
-            ask(() -> d.play(p.team, List.of(), p.lv, p.id, 1, 15, bossy() ? 900 : 420), f -> {
+            int[] lv = p.lv.clone(); // в стороне нельзя смотреть на живой матч: он в это время идёт дальше
+            double far = bossy() ? 900 : 420;
+            ask(() -> d.play(p.team, List.of(), lv, p.id, 1, 15, far), f -> {
                 watching = false;
                 watchAt = S.t + Rules.ticks(f.leaks().isEmpty() ? 4 : 1);
                 leaks = group(f.leaks());

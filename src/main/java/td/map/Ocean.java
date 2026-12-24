@@ -274,7 +274,7 @@ public final class Ocean extends Realm {
             int c = cell(x, z), t = top[c];
             if (room[c] > 1) {
                 for (int k = 4; k < room[c] * 1.6 + 8 && k < 30; k += 11) if (spotAt[c] == 0) b.fill(x, t + k + (x / 7 & 1), z, "light[level=" + (k == 4 ? 15 : 12) + "]");
-            } else if (room[c] > -44) for (int k = 4; k <= 26; k += 11) if (b.get(x, t + k, z).equals("water")) b.set(x, t + k, z, "light[level=" + (k == 4 ? 15 : 9) + ",waterlogged=true]");
+            } else if (room[c] > -44) for (int k = 4; k <= 37; k += 11) if (b.get(x, t + k, z).equals("water")) b.set(x, t + k, z, "light[level=" + (k < 27 ? 15 : 12) + ",waterlogged=true]"); // чтобы рифы и рыбы были видны изнутри
         }
     }
 
