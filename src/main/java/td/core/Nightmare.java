@@ -377,7 +377,7 @@ final class Nightmare {
     private void plan() {
         raidAt = S.t + Rules.ticks(PLAN_EVERY);
         int et = 1 - p.team;
-        double left = Rules.ARMAGEDDON - S.fightTime(), inc = income(), hp = S.teams[et].hp; // перед Армагеддоном копим дольше: от замка останется четверть
+        double left = S.o.when.at - S.fightTime(), inc = income(), hp = S.teams[et].hp; // перед Армагеддоном копим дольше: от замка останется четверть
         double goal = left < 330 ? Math.min(hp, Rules.CASTLE * Rules.CASTLE_ARMAGEDDON) : hp, wait = left < 330 || this.goal >= PLAN.length ? 150 : 60;
         List<Raid> ideas = ideas(p.coins - save + inc * wait, inc);
         if (ideas.isEmpty()) return;

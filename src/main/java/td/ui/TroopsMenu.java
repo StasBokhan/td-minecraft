@@ -3,6 +3,7 @@ package td.ui;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.inventory.ItemStack;
@@ -13,7 +14,7 @@ import td.play.Session;
 import td.view.Text;
 
 /**
- * Войска. Слева мобы, справа волна в порядке отправки, внизу звезда прокачки и спаунер, который отправляет.
+ * Войска. Слева мобы, справа волна в порядке отправки, под ней автоотправка, внизу звезда прокачки и спаунер, который отправляет.
  * Устроено как сундук отправки на CubeCraft: клик добавляет, Shift добавляет сразу до 12.
  */
 public final class TroopsMenu extends Menu {
@@ -29,7 +30,7 @@ public final class TroopsMenu extends Menu {
         return s.game().phase == Game.Phase.END;
     }
 
-    private static Material egg(Mob k, int lv) {
+    static Material egg(Mob k, int lv) {
         return switch (k) {
             case ZOMBIE -> Material.ZOMBIE_SPAWN_EGG;
             case SPIDER -> lv >= 3 ? Material.CAVE_SPIDER_SPAWN_EGG : Material.SPIDER_SPAWN_EGG;
@@ -44,28 +45,54 @@ public final class TroopsMenu extends Menu {
         };
     }
 
+    /** Строка «Здоровье 80 → 112»: сейчас и на следующем уровне. Если не меняется, стрелки нет. */
+    private static Component row(String what, String now, String next, TextColor c) {
+        return now.equals(next) ? Text.line(Text.GRAY, what + " ", c, now) : Text.line(Text.GRAY, what + " ", c, now, Text.DIM, " → ", c, next);
+    }
+
+    /** Закрытый моб показывает I уровень, открытый: что есть сейчас и что даст прокачка. */
     private ItemStack icon(Mob k) {
-        int lv = s.g.level(k), show = Math.max(1, lv);
+        int lv = s.g.level(k), a = Math.max(1, lv) - 1, b = lv == 0 ? 0 : Math.min(4, lv);
+        boolean up = s.upgrading && lv > 0 && lv < 5, enough = lv < 5 && s.g.exp >= k.exp[lv];
+        int mul = s.game().o.pricing.mul;
         List<Component> lore = new ArrayList<>();
-        boolean up = s.upgrading && lv < 5;
-        int at = up ? lv + 1 : show;
-        lore.add(Text.line(Text.GRAY, "Здоровье ", Text.WHITE, Text.num(k.hp[at - 1]), Text.GRAY, "  Скорость ", Text.WHITE, Text.dec(k.speed[at - 1])));
-        lore.add(Text.line(Text.GRAY, "Урон замку ", Text.WHITE, Text.dec(k.dmg[at - 1]), Text.GRAY, "  Опыт ", Text.EXP, "+" + Text.num(k.xp[at - 1] * s.game().o.pricing.mul)));
+        lore.add(Text.of(lv == 0 ? "Пока закрыт. На I уровне:" : lv == 5 ? "Уровень максимальный" : "Сейчас и на уровне " + Text.roman(lv + 1) + ":", Text.SKY));
+        lore.add(row("Отправка", Text.num(k.cost[a]), Text.num(k.cost[b]) + " монет", Text.GOLD));
+        lore.add(row("Волна из " + Rules.WAVE, Text.num(k.cost[a] * Rules.WAVE), Text.num(k.cost[b] * Rules.WAVE) + " монет", Text.GOLD));
+        lore.add(row("Здоровье", Text.num(k.hp[a]), Text.num(k.hp[b]), Text.WHITE));
+        lore.add(row("Скорость", Text.dec(k.speed[a]), Text.dec(k.speed[b]), Text.WHITE));
+        lore.add(row("Урон замку", Text.dec(k.dmg[a]), Text.dec(k.dmg[b]), Text.WHITE));
+        lore.add(row("Опыт тебе", "+" + Text.num(k.xp[a] * mul), "+" + Text.num(k.xp[b] * mul), Text.EXP));
+        String trait = lv < 5 ? GuideMenu.trait(k, lv + 1) : null;
+        if (trait != null) lore.addAll(Items.wrap("На уровне " + Text.roman(lv + 1) + " " + trait + ".", Text.WHITE));
         lore.add(Component.empty());
         lore.addAll(Items.wrap(k.text, Text.GRAY));
         lore.add(Component.empty());
         if (lv == 0) lore.add(price("Открыть", k.exp[0]));
         else {
             if (!up) lore.add(Text.of("ЛКМ: добавить   Shift: до 12", Text.GOOD));
-            if (lv < 5) lore.add(price("ПКМ: уровень " + Text.roman(lv + 1), k.exp[lv]));
-            else lore.add(Text.of("Уровень максимальный", Text.GOLD));
+            if (lv < 5) lore.add(price((up ? "Клик" : "ПКМ") + ": уровень " + Text.roman(lv + 1), k.exp[lv]));
         }
-        Component name = lv == 0 ? Text.line(Text.GRAY, k.title + "  закрыт") : Text.line(Text.WHITE, k.title + " ", Text.SKY, Text.roman(at), Text.GOLD, "  " + Text.num(k.cost[at - 1]) + " монет");
-        return Items.of(lv == 0 ? Material.GRAY_DYE : egg(k, at), show, up && s.g.exp >= k.exp[lv], name, lore);
+        Component name = Text.line(lv == 0 ? Text.GRAY : Text.WHITE, k.title + " ", Text.SKY, Text.roman(Math.max(1, lv)), Text.GOLD, "  " + Text.num(k.cost[a]) + " монет", Text.GRAY, lv == 0 ? "  закрыт" : "");
+        return Items.of(lv == 0 ? Material.GRAY_DYE : egg(k, up ? lv + 1 : lv), Math.max(1, lv), up && enough, name, lore);
+    }
+
+    /** Сколько монет автоотправка может оставлять на башни: правый клик листает по кругу. */
+    private static final int[] KEEP = {0, 200, 500, 1000, 2500, 5000, 10000};
+
+    private ItemStack auto() {
+        List<Component> l = new ArrayList<>(Items.wrap("Волна уходит сама, как только перезарядится и хватит монет. Из пустой волны получится орда зомби.", Text.GRAY));
+        l.add(Component.empty());
+        l.add(Text.line(Text.GRAY, "Не трогать последние ", Text.GOLD, Text.num(s.keep) + " монет", Text.GRAY, ","));
+        l.add(Text.of("чтобы хватало на башни.", Text.GRAY));
+        l.add(Component.empty());
+        l.add(Text.of("ЛКМ: " + (s.auto ? "выключить" : "включить"), Text.GOOD));
+        l.add(Text.of("ПКМ: изменить запас монет", Text.GOOD));
+        return Items.of(Material.REPEATER, 1, s.auto, Text.line(s.auto ? Text.GOOD : Text.WHITE, "Автоотправка: " + (s.auto ? "включена" : "выключена")), l);
     }
 
     private Component price(String what, int exp) {
-        return s.g.exp >= exp ? Text.line(Text.EXP, what + " за " + Text.num(exp) + " опыта") : Text.line(Text.BAD, what + ": нужно ещё " + Text.num(Math.ceil(exp - s.g.exp)) + " опыта");
+        return s.g.exp >= exp ? Text.line(Text.EXP, what + " за " + Text.num(exp) + " опыта") : Text.line(Text.BAD, what + ": нужно ещё " + Text.num(Math.ceil(exp - s.g.exp)) + " опыта из " + Text.num(exp));
     }
 
     @Override
@@ -88,8 +115,11 @@ public final class TroopsMenu extends Menu {
             int lv = s.g.level(k);
             boolean ready = lv < 5 && s.g.exp >= k.exp[lv];
             Material m = ready ? Material.YELLOW_STAINED_GLASS_PANE : lv == 0 ? Material.BLACK_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE;
-            String text = lv == 0 ? "Закрыт" : "Уровень " + Text.roman(lv);
-            put(18 + i / 5 * 18 + i % 5, Items.of(m, Math.max(1, lv), false, Text.of(text, lv == 0 ? Text.GRAY : Text.SKY), List.of(ready ? Text.of("Хватает опыта на уровень " + Text.roman(lv + 1) + ": ПКМ по мобу", Text.EXP) : lv == 5 ? Text.of("Выше некуда", Text.GOLD) : Text.of("Следующий за " + Text.num(k.exp[lv]) + " опыта", Text.GRAY))));
+            List<Component> l = new ArrayList<>();
+            l.add(Text.line(Text.GRAY, lv == 0 ? "Отправка будет стоить " : "Отправка стоит ", Text.GOLD, Text.num(k.cost[Math.max(1, lv) - 1]) + " монет"));
+            if (lv > 0 && lv < 5) l.add(Text.line(Text.GRAY, "На уровне " + Text.roman(lv + 1) + " будет ", Text.GOLD, Text.num(k.cost[lv]) + " монет"));
+            l.add(ready ? Text.of("Опыта хватает: ПКМ по мобу", Text.EXP) : lv == 5 ? Text.of("Выше некуда", Text.GOLD) : Text.of((lv == 0 ? "Открыть" : "Следующий уровень") + " за " + Text.num(k.exp[lv]) + " опыта", Text.GRAY));
+            put(18 + i / 5 * 18 + i % 5, Items.of(m, Math.max(1, lv), false, Text.of(lv == 0 ? k.title + ": закрыт" : k.title + ": уровень " + Text.roman(lv), lv == 0 ? Text.GRAY : Text.SKY), l));
         }
         for (int i = 0; i < Rules.WAVE; i++) {
             int slot = 6 + i / 3 * 9 + i % 3, n = i;
@@ -104,7 +134,7 @@ public final class TroopsMenu extends Menu {
                 ok();
             });
         }
-        put(45, Items.of(Material.NETHER_STAR, 1, s.upgrading, Text.of(s.upgrading ? "Прокачка: включена" : "Прокачка", Text.EXP), List.of(Text.of("Показывает следующий уровень мобов.", Text.GRAY), Text.of("Клик по мобу открывает его за опыт.", Text.GRAY))), c -> {
+        put(45, Items.of(Material.NETHER_STAR, 1, s.upgrading, Text.of(s.upgrading ? "Прокачка: включена" : "Прокачка", Text.EXP), List.of(Text.of("Пока включена, любой клик по мобу", Text.GRAY), Text.of("поднимает его уровень за опыт.", Text.GRAY))), c -> {
             s.upgrading = !s.upgrading;
             ok();
         });
@@ -113,6 +143,18 @@ public final class TroopsMenu extends Menu {
         put(42, Items.of(Material.STRUCTURE_VOID, Text.of("Очистить волну", Text.WHITE)), c -> {
             s.wave.clear();
             ok();
+        });
+        put(43, auto(), c -> {
+            if (c.isRightClick()) {
+                int i = 0;
+                while (i < KEEP.length && KEEP[i] <= s.keep) i++;
+                s.keep = KEEP[i % KEEP.length];
+                ok();
+            } else s.match.auto(s);
+        });
+        put(44, Items.guide(), c -> {
+            s.match.arena.world.playSound(p, Sound.ITEM_BOOK_PAGE_TURN, 0.6f, 1f);
+            new GuideMenu(p, s, s.game().o, this).open();
         });
         int cost = s.game().price(s.g, s.wave), wait = s.g.sendAt - s.game().t;
         boolean fight = s.game().fighting(), can = fight && wait <= 0 && !s.wave.isEmpty() && s.g.coins >= cost;

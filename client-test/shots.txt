@@ -9,8 +9,23 @@ shot join
 # --- меню перед матчем: лёгкий бот и старт ---
 use
 ms 700
-pick 19
+pick 18
+hover 33
 shot startmenu
+pick 45
+ms 500
+pick 7
+hover 33
+shot guide_towers
+pick 9
+pick 2
+hover 40
+shot guide_mobs
+pick 27
+hover 29
+shot guide_rules
+pick 45
+ms 500
 cmd td expect map 0
 pick 49
 ms 3000
@@ -59,14 +74,33 @@ cmd td expect phase 1
 slot 2
 use
 ms 700
+hover 12
+shot price_closed
 pick 9
 pick 9
 pick 9
 pick 10 right
 pick 10
-shot troops
+hover 10
+shot price_next
 pick 52
 cmd td expect sent 4
+close
+
+# --- автоотправка: Shift + ЛКМ сундуком, та же волна уходит сама ---
+sneak on
+attack
+sneak off
+cmd td expect auto 1
+ms 17000
+cmd td expect sent 8
+use
+ms 700
+pick 43 right
+hover 43
+shot auto
+pick 43
+cmd td expect auto 0
 close
 ms 1500
 cmd tp @s 236 212 24 -115 21

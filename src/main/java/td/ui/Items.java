@@ -29,6 +29,11 @@ public final class Items {
         return i;
     }
 
+    /** Книга, которая открывает справочник. */
+    public static ItemStack guide() {
+        return of(Material.BOOK, Text.of("Справочник", Text.GOLD), Text.of("ПКМ: башни, мобы, зелья и правила", Text.GRAY));
+    }
+
     /** Фон меню: пустая панель без подсказки. */
     public static ItemStack pane(Material m) {
         ItemStack i = new ItemStack(m);

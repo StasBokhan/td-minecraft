@@ -38,6 +38,10 @@ public final class Commands implements BasicCommand {
             }
             return;
         }
+        if (a[0].equals("guide")) {
+            if (who instanceof Player p) lobby.guide(p, null);
+            return;
+        }
         if (!who.hasPermission("td.admin")) {
             who.sendMessage(Text.of("Эта команда только для ведущего сервера.", Text.BAD));
             return;
@@ -64,9 +68,7 @@ public final class Commands implements BasicCommand {
                 return "Матч остановлен";
             }
             case "duel" -> { // бот против бота, люди смотрят
-                Game.Options o = new Game.Options();
-                o.pricing = lobby.pricing;
-                o.arma = lobby.arma;
+                Game.Options o = lobby.options();
                 if (a.length > 1) o.seed = Integer.parseInt(a[1]);
                 for (int t = 0; t < 2; t++) o.seats.add(new Game.Seat(t, true, lobby.level, "Бот"));
                 lobby.stop();
@@ -166,6 +168,8 @@ public final class Commands implements BasicCommand {
             case "lane" -> m.game.teams[s.g.team].mobs.size();
             case "clouds" -> m.game.teams[s.g.team].clouds.size();
             case "sent" -> s.g.sent;
+            case "auto" -> s.auto ? 1 : 0;
+            case "foes" -> m.game.players.stream().filter(q -> q.team != s.g.team).count();
             case "mine" -> s.g.mine;
             case "bow" -> s.g.bow;
             case "shots" -> s.g.shootAt;
@@ -181,8 +185,9 @@ public final class Commands implements BasicCommand {
 
     @Override
     public Collection<String> suggest(CommandSourceStack from, String[] a) {
-        if (a.length > 1 || !from.getSender().hasPermission("td.admin")) return List.of();
-        List<String> l = new ArrayList<>(List.of("start", "stop", "duel", "map", "level", "money", "skip", "ready", "build", "send", "potion"));
+        if (a.length > 1) return List.of();
+        List<String> l = new ArrayList<>(List.of("guide"));
+        if (from.getSender().hasPermission("td.admin")) l.addAll(List.of("start", "stop", "duel", "map", "level", "money", "skip", "ready", "build", "send", "potion"));
         if (a.length == 1) l.removeIf(s -> !s.startsWith(a[0]));
         return l;
     }

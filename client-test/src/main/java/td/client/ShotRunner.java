@@ -169,19 +169,12 @@ public class ShotRunner implements FabricClientGameTest {
 				c.getInput().releaseKey(key);
 				c.waitTicks(2);
 			}
+			case "hover" -> { // hover 13: навести мышь на ячейку открытого меню, чтобы на снимок попала подсказка
+				point(c, line, Integer.parseInt(arg));
+				c.waitTicks(4);
+			}
 			case "pick" -> { // pick 13 [right]: щёлкнуть по ячейке открытого меню
-				int slot = Integer.parseInt(a[0]);
-				double[] at = c.computeOnClient(mc -> {
-					if (!(mc.player.containerMenu instanceof ChestMenu menu)) {
-						throw new AssertionError("Меню не открыто: " + line);
-					}
-
-					int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
-					double k = (double) width / w;
-					int left = (w - 176) / 2, top = (h - (114 + menu.getRowCount() * 18)) / 2;
-					return new double[] {(left + 16 + slot % 9 * 18) * k, (top + 26 + slot / 9 * 18) * k};
-				});
-				c.getInput().setCursorPos(at[0], at[1]);
+				point(c, line, Integer.parseInt(a[0]));
 				c.waitTicks(2);
 				c.getInput().pressMouse(a.length > 1 && a[1].equals("right") ? InputConstants.MOUSE_BUTTON_RIGHT : InputConstants.MOUSE_BUTTON_LEFT);
 				pause(c, 300);
@@ -195,6 +188,20 @@ public class ShotRunner implements FabricClientGameTest {
 			case "holding" -> until(c, line, Long.parseLong(a[1]), mc -> mc.player.getMainHandItem().toString().contains(a[0]));
 			default -> throw new IllegalArgumentException("Непонятная строка сценария: " + line);
 		}
+	}
+
+	private void point(ClientGameTestContext c, String line, int slot) {
+		double[] at = c.computeOnClient(mc -> {
+			if (!(mc.player.containerMenu instanceof ChestMenu menu)) {
+				throw new AssertionError("Меню не открыто: " + line);
+			}
+
+			int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+			double k = (double) width / w;
+			int left = (w - 176) / 2, top = (h - (114 + menu.getRowCount() * 18)) / 2;
+			return new double[] {(left + 16 + slot % 9 * 18) * k, (top + 26 + slot / 9 * 18) * k};
+		});
+		c.getInput().setCursorPos(at[0], at[1]);
 	}
 
 	private static void until(ClientGameTestContext c, String line, long ms, Predicate<Minecraft> ready) {

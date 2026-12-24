@@ -50,6 +50,7 @@ public final class Game {
         public Track track = Track.ISLANDS;
         public Rules.Pricing pricing = Rules.Pricing.DOUBLE;
         public Rules.Arma arma = Rules.Arma.RANDOM;
+        public Rules.When when = Rules.When.LATE;
         public int seed = (int) System.nanoTime();
         public List<Seat> seats = new ArrayList<>();
         /** Где бот «Кошмар» считает свои атаки. null: прямо в тике, так матч повторяется до мелочей. */
@@ -1119,6 +1120,7 @@ public final class Game {
         q.track = track;
         q.pricing = o.pricing;
         q.arma = o.arma;
+        q.when = o.when;
         q.seed = o.seed * 31 + t;
         for (Seat s : o.seats) q.seats.add(new Seat(s.team, false, 0, s.name));
         Game g = new Game(q);
@@ -1155,7 +1157,7 @@ public final class Game {
         List<Unit> leaks = new ArrayList<>();
         while (t < till && (!spawns.isEmpty() || !T.mobs.isEmpty())) {
             t++;
-            if (phase == Phase.PLAY && t - t0 >= Rules.ticks(Rules.ARMAGEDDON)) phase = Phase.ARMA;
+            if (phase == Phase.PLAY && t - t0 >= Rules.ticks(o.when.at)) phase = Phase.ARMA;
             for (int i = 0; i < spawns.size(); i++) {
                 Spawn q = spawns.get(i);
                 if (q.at > t) continue;
@@ -1185,10 +1187,10 @@ public final class Game {
         t++;
         if (t % Rules.TPS == 0) for (Gamer p : players) p.coins += income(p);
         if (phase == Phase.PREP && t >= Rules.ticks(Rules.PREP)) begin();
-        if (phase == Phase.PLAY && t - t0 >= Rules.ticks(Rules.ARMAGEDDON)) startArma();
+        if (phase == Phase.PLAY && t - t0 >= Rules.ticks(o.when.at)) startArma();
         if (phase == Phase.ARMA) {
             stepArma();
-            if (t - t0 >= Rules.ticks(Rules.END)) {
+            if (t - t0 >= Rules.ticks(o.when.at + Rules.ARMA_LASTS)) {
                 double d = teams[0].hp - teams[1].hp;
                 finish(Math.abs(d) < 0.01 ? 2 : d > 0 ? 0 : 1);
                 return;

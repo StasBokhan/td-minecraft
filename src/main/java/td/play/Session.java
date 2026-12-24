@@ -23,6 +23,9 @@ public final class Session {
     public Potion potion;
     /** Режим прокачки в меню войск. */
     public boolean upgrading;
+    /** Волна уходит сама, как только перезарядится. Последние keep монет автоотправка не трогает. */
+    public boolean auto;
+    public int keep;
 
     Session(Player p, Match match, Game.Gamer g) {
         this.p = p;
@@ -32,6 +35,11 @@ public final class Session {
 
     public Game game() {
         return match.game;
+    }
+
+    /** Сколько монет ещё не хватает автоотправке. */
+    public double lack() {
+        return game().price(g, wave) + keep - g.coins;
     }
 
     /** Выполнено или нет: звук и причина отказа над панелью предметов. */

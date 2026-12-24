@@ -10,10 +10,8 @@ public final class Rules {
     /** Тиков в секунду, как в Minecraft. */
     public static final int TPS = 20;
 
-    /** Армагеддон, с от начала боя. */
-    public static final double ARMAGEDDON = 25 * 60;
-    /** Конец матча, с от начала боя. */
-    public static final double END = 40 * 60;
+    /** Сколько длится Армагеддон, с. Потом побеждает тот, чей замок целее. */
+    public static final double ARMA_LASTS = 15 * 60;
     /** Откат отправки войск и зелий, с. */
     public static final double SEND_COOLDOWN = 15, POTION_COOLDOWN = 15;
     /** Максимум мобов в волне. */
@@ -102,8 +100,26 @@ public final class Rules {
         }
     }
 
+    /** Когда наступает Армагеддон. */
+    public enum When {
+        EARLY("25-я минута", 25, "Короткий матч, как было на CubeCraft"),
+        LATE("40-я минута", 40, "Хватает времени построить всё, что задумал"),
+        LAST("60-я минута", 60, "Долгий матч"),
+        NEVER("не будет", 160_000, "Матч идёт, пока один из замков не падёт");
+
+        public final String title, text;
+        /** Секунд от начала боя. */
+        public final double at;
+
+        When(String title, double minutes, String text) {
+            this.title = title;
+            this.text = text;
+            at = minutes * 60;
+        }
+    }
+
     public enum Arma {
-        RANDOM("Случайный", "Что выпадет, узнаешь на 25-й минуте"),
+        RANDOM("Случайный", "Что выпадет, узнаешь, когда он начнётся"),
         BOLT("Молнии", "Молнии выжигают случайные башни, на их месте строить нельзя"),
         BOSS("Иссушитель", "К обоим замкам идёт босс: ломает башни и сносит замок одним ударом"),
         HORDE("Орда", "На обе дороги валят сильные мобы");

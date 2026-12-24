@@ -19,6 +19,7 @@ class RulesTest {
         Game.Options o = new Game.Options();
         o.pricing = pricing;
         o.arma = arma;
+        o.when = Rules.When.EARLY;
         o.seed = seed;
         for (int t = 0; t < 2; t++) for (int i = 0; i < size; i++) o.seats.add(new Game.Seat(t, bots, level, "Игрок " + t + i));
         return new Game(o);

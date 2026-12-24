@@ -14,9 +14,11 @@ import org.bukkit.scoreboard.Score;
 import org.bukkit.scoreboard.Scoreboard;
 import td.core.Game;
 import td.core.Rules;
+import td.play.Session;
 
 /** Что видит игрок по краям экрана: прочность замков сверху, монеты и таймеры справа, откат волны на шкале опыта. */
 public final class Hud {
+    private final Session s;
     private final Player p;
     private final Game game;
     private final Game.Gamer g;
@@ -24,10 +26,11 @@ public final class Hud {
     private final Objective side;
     private final List<Component> shown = new ArrayList<>();
 
-    public Hud(Player p, Game game, Game.Gamer g) {
-        this.p = p;
-        this.game = game;
-        this.g = g;
+    public Hud(Session s) {
+        this.s = s;
+        p = s.p;
+        game = s.game();
+        g = s.g;
         mine = BossBar.bossBar(Component.empty(), 1, g.team == 0 ? BossBar.Color.BLUE : BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
         foe = BossBar.bossBar(Component.empty(), 1, g.team == 0 ? BossBar.Color.RED : BossBar.Color.BLUE, BossBar.Overlay.NOTCHED_10);
         p.showBossBar(mine);
@@ -54,6 +57,14 @@ public final class Hud {
         b.name(Text.line(Text.TEAM[team], who + "  ", Text.WHITE, Text.num(Math.ceil(hp))));
     }
 
+    private Component wave(int wait) {
+        if (game.phase == Game.Phase.END) return Text.of("⚔ Сейчас вернёмся в лобби", Text.GRAY);
+        if (!game.fighting()) return Text.of(s.auto ? "⚔ Авто: после подготовки" : "⚔ Волны после подготовки", Text.GRAY);
+        if (wait > 0) return Text.line(Text.GRAY, s.auto ? "⚔ Авто через " : "⚔ Волна через ", Text.WHITE, (int) Math.ceil(wait / 20.0) + " с");
+        if (!s.auto) return Text.of("⚔ Волна готова", Text.GOOD);
+        return s.wave.isEmpty() ? Text.of("⚔ Авто: волна пустая", Text.BAD) : Text.line(Text.GRAY, "⚔ Авто: ждёт ", Text.GOLD, Text.num(Math.ceil(Math.max(0, s.lack()))) + " монет");
+    }
+
     /** Вызывается пару раз в секунду. */
     public void tick() {
         castle(mine, "Твой замок", g.team);
@@ -66,8 +77,8 @@ public final class Hud {
         List<Component> l = new ArrayList<>();
         l.add(switch (game.phase) {
             case PREP -> Text.line(Text.GRAY, "До боя ", Text.WHITE, Text.time(Rules.PREP - game.t / 20.0));
-            case PLAY -> Text.line(Text.GRAY, "Бой ", Text.WHITE, Text.time(game.fightTime()), Text.DIM, "  Армагеддон " + Text.time(Rules.ARMAGEDDON - game.fightTime()));
-            case ARMA -> Text.line(Text.BAD, "Армагеддон: " + game.arma.title.toLowerCase() + " ", Text.WHITE, Text.time(Rules.END - game.fightTime()));
+            case PLAY -> Text.line(Text.GRAY, "Бой ", Text.WHITE, Text.time(game.fightTime()), Text.DIM, game.o.when == Rules.When.NEVER ? "" : "  Армагеддон " + Text.time(game.o.when.at - game.fightTime()));
+            case ARMA -> Text.line(Text.BAD, "Армагеддон: " + game.arma.title.toLowerCase() + " ", Text.WHITE, Text.time(game.o.when.at + Rules.ARMA_LASTS - game.fightTime()));
             case END -> Text.of("Матч окончен", Text.GRAY);
         });
         l.add(Component.empty());
@@ -75,17 +86,17 @@ public final class Hud {
         l.add(Text.line(Text.EXP, "✦ " + Text.num(g.exp), Text.DIM, "  опыт"));
         l.add(Text.line(Text.GRAY, "⛏ Шахта ", Text.WHITE, Text.roman(g.mine + 1)));
         l.add(Component.empty());
-        l.add(game.phase == Game.Phase.END ? Text.of("⚔ Сейчас вернёмся в лобби", Text.GRAY) : !game.fighting() ? Text.of("⚔ Волны после подготовки", Text.GRAY) : wait > 0 ? Text.line(Text.GRAY, "⚔ Волна через ", Text.WHITE, (int) Math.ceil(wait / 20.0) + " с") : Text.of("⚔ Волна готова", Text.GOOD));
+        l.add(wave(wait));
         l.add(Text.line(Text.GRAY, "☠ На твоей дороге ", Text.WHITE, String.valueOf(game.teams[g.team].mobs.size())));
         l.add(Text.line(Text.GRAY, "☠ На дороге врага ", Text.WHITE, String.valueOf(game.teams[1 - g.team].mobs.size())));
         for (int i = 0; i < l.size(); i++) {
             if (i < shown.size() && shown.get(i).equals(l.get(i))) continue;
-            Score s = side.getScore("l" + i);
+            Score c = side.getScore("l" + i);
             if (i >= shown.size()) {
-                s.setScore(l.size() - i);
+                c.setScore(l.size() - i);
                 shown.add(l.get(i));
             } else shown.set(i, l.get(i));
-            s.customName(l.get(i));
+            c.customName(l.get(i));
         }
     }
 }

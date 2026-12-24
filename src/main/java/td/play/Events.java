@@ -94,6 +94,10 @@ public final class Events implements Listener {
             e.setUseItemInHand(Event.Result.DENY);
             return;
         }
+        if (held == Material.BOOK) {
+            lobby.guide(p, null);
+            return;
+        }
         Session s = session(p);
         if (s == null) {
             if (held == Material.COMPASS) lobby.menu(p);
@@ -105,6 +109,7 @@ public final class Events implements Listener {
             }
             case CHEST -> {
                 if (right) new TroopsMenu(s).open();
+                else if (p.isSneaking()) s.match.auto(s);
                 else s.match.again(s);
             }
             case STONE_BRICKS -> {

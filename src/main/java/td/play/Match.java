@@ -2,6 +2,7 @@ package td.play;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,7 +26,9 @@ import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import td.core.Ev;
 import td.core.Game;
+import td.core.Mob;
 import td.core.Potion;
+import td.core.Rules;
 import td.core.Tower;
 import td.ui.BuildMenu;
 import td.ui.Items;
@@ -75,7 +78,7 @@ public final class Match {
         if (p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE) != null) p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).setBaseValue(6);
         p.teleport(arena.lookout(g.team));
         p.setFlying(true);
-        huds.put(p.getUniqueId(), new Hud(p, game, g));
+        huds.put(p.getUniqueId(), new Hud(s));
         hotbar(s);
         p.getInventory().setHeldItemSlot(0);
         title(p, Text.bold(g.team == 0 ? "Ты за синих" : "Ты за красных", Text.TEAM[g.team]), Text.of("Жезлом по клеткам: строй башни", Text.WHITE), 4000);
@@ -110,6 +113,8 @@ public final class Match {
         s.lastTower = old.lastTower;
         s.lastPath = old.lastPath;
         s.potion = old.potion;
+        s.auto = old.auto;
+        s.keep = old.keep;
         hotbar(s);
         title(p, Text.bold("С возвращением", Text.GOLD), Text.of("Матч продолжается", Text.WHITE), 2500);
         for (Session q : people.values()) if (q != s) q.p.sendMessage(Text.line(Text.GOLD, p.getName(), Text.GRAY, " вернулся."));
@@ -130,7 +135,7 @@ public final class Match {
     public void hotbar(Session s) {
         ItemStack[] bar = new ItemStack[9];
         bar[0] = Items.of(Material.BLAZE_ROD, Text.of("Жезл строителя", Text.GOLD), Text.of("ПКМ по клетке: построить или улучшить", Text.GRAY), Text.of("Shift + ПКМ: повторить последнее", Text.GRAY));
-        bar[1] = Items.of(Material.CHEST, Text.of("Войска", Text.GOLD), Text.of("ПКМ: собрать волну и отправить врагу", Text.GRAY), Text.of("ЛКМ: послать ту же волну ещё раз", Text.GRAY));
+        bar[1] = Items.of(Material.CHEST, 1, s.auto, Text.of("Войска", Text.GOLD), List.of(Text.of("ПКМ: собрать волну и отправить врагу", Text.GRAY), Text.of("ЛКМ: послать ту же волну ещё раз", Text.GRAY), Text.of("Shift + ЛКМ: автоотправка " + (s.auto ? "включена" : "выключена"), s.auto ? Text.GOOD : Text.GRAY)));
         bar[2] = Items.of(Material.STONE_BRICKS, Text.of("Лавка замка", Text.GOLD), Text.of("Шахта, лук и зелья", Text.GRAY));
         bar[3] = Items.of(Material.BOW, Text.line(Text.GOLD, "Лук ", Text.WHITE, Text.roman(s.g.bow + 1)), Text.of("Стреляй по мобам на своей дороге", Text.GRAY));
         bar[3].editMeta(m -> { // с бесконечностью стрела не тратится
@@ -138,6 +143,7 @@ public final class Match {
             m.setEnchantmentGlintOverride(false);
         });
         if (s.potion != null) bar[4] = bottle(s.potion);
+        bar[6] = Items.guide();
         bar[7] = new ItemStack(Material.ARROW);
         bar[8] = Items.of(Material.CLOCK, Text.of("Матч", Text.GOLD), Text.of("Начать бой раньше или сдаться", Text.GRAY));
         for (int i = 0; i < 9; i++) {
@@ -189,6 +195,15 @@ public final class Match {
         else if (s.say(game.send(s.g, s.wave))) s.p.playSound(s.p, Sound.EVENT_RAID_HORN, 1f, 1.2f);
     }
 
+    /** Включает и выключает автоотправку. Пустую волну сама заполняет ордой зомби. */
+    public void auto(Session s) {
+        s.auto = !s.auto;
+        if (s.auto && s.wave.isEmpty()) s.wave.addAll(Collections.nCopies(Rules.WAVE, Mob.ZOMBIE));
+        hotbar(s);
+        s.hint(s.auto ? Text.of("Автоотправка включена: " + Text.plural(s.wave.size(), "моб", "моба", "мобов") + " раз в " + Text.dec(Rules.SEND_COOLDOWN) + " с", Text.GOOD) : Text.of("Автоотправка выключена", Text.GRAY));
+        s.p.playSound(s.p, Sound.BLOCK_LEVER_CLICK, 0.6f, s.auto ? 1.3f : 0.9f);
+    }
+
     void cast(Session s) {
         if (s.potion == null) return;
         double[] at = arena.roadTarget(s.p, REACH);
@@ -226,6 +241,7 @@ public final class Match {
                 alone[i] = manned(away, i) && !manned(people, i) ? alone[i] + 1 : 0;
                 if (alone[i] > WAIT * 20) game.finish(1 - i);
             }
+            for (Session s : people.values()) if (s.auto && !s.wave.isEmpty() && s.lack() <= 0) game.send(s.g, s.wave);
             game.tick();
         }
         for (Ev e : game.events) tell(e);

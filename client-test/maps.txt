@@ -17,11 +17,13 @@ ms 3000
 shot medieval_rest
 use
 ms 900
-pick 22
+pick 24
+pick 21
 cmd td expect level 3
 pick 49
 ms 3000
 cmd td expect match 1
+cmd td expect foes 2
 chunks 90000
 shot medieval_lookout
 cmd td money
@@ -116,11 +118,13 @@ ms 3000
 shot cyber_rest
 use
 ms 900
-pick 22
+pick 23
+pick 21
 cmd td expect level 3
 pick 49
 ms 3000
 cmd td expect match 1
+cmd td expect foes 1
 chunks 90000
 shot cyber_lookout
 cmd td money
@@ -215,7 +219,7 @@ ms 3000
 shot ocean_rest
 use
 ms 900
-pick 22
+pick 21
 cmd td expect level 3
 pick 49
 ms 3000
