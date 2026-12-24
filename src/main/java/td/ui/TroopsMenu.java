@@ -40,7 +40,7 @@ public final class TroopsMenu extends Menu {
             case SILVERFISH -> lv >= 4 ? Material.ENDERMITE_SPAWN_EGG : Material.SILVERFISH_SPAWN_EGG;
             case BLAZE -> Material.BLAZE_SPAWN_EGG;
             case WITCH -> Material.WITCH_SPAWN_EGG;
-            case SLIME -> lv >= 4 ? Material.MAGMA_CUBE_SPAWN_EGG : Material.SLIME_SPAWN_EGG;
+            case SLIME -> lv >= 3 ? Material.MAGMA_CUBE_SPAWN_EGG : Material.SLIME_SPAWN_EGG;
             case GIANT, WITHER -> Material.ZOMBIE_HEAD;
         };
     }
@@ -52,6 +52,13 @@ public final class TroopsMenu extends Menu {
 
     private static Component price(String what, int now, int next) {
         return row(what, now == next ? Text.coins(now) : Text.num(now), Text.coins(next), Text.GOLD);
+    }
+
+    /** Кого ещё надо открыть перед этим мобом: «Свинозомби, Скелет». Пусто, если очередь дошла до него. */
+    private String queue(Mob k) {
+        String l = "";
+        if (s.g.level(k) == 0) for (Mob b = k.before(); b != null && s.g.level(b) == 0; b = b.before()) l = b.title + (l.isEmpty() ? "" : ", ") + l;
+        return l;
     }
 
     /** Закрытый моб показывает I уровень, открытый: что есть сейчас и что даст прокачка. */
@@ -72,7 +79,11 @@ public final class TroopsMenu extends Menu {
         lore.add(Component.empty());
         lore.addAll(Items.wrap(k.text, Text.GRAY));
         lore.add(Component.empty());
-        if (lv == 0) lore.add(price("Открыть", k.exp[0]));
+        String queue = queue(k);
+        if (!queue.isEmpty()) {
+            lore.addAll(Items.wrap("Сначала открой: " + queue + ".", Text.BAD));
+            lore.add(Text.line(Text.GRAY, "Вместе с ними ", Text.EXP, Text.num(Game.course(s.g, k, 1)) + " опыта"));
+        } else if (lv == 0) lore.add(price("Открыть", k.exp[0]));
         else {
             if (!up) lore.add(Text.of("ЛКМ: добавить   Shift: до 12", Text.GOOD));
             if (lv < 5) lore.add(price((up ? "Клик" : "ПКМ") + ": уровень " + Text.roman(lv + 1), k.exp[lv]));
@@ -105,7 +116,11 @@ public final class TroopsMenu extends Menu {
             Mob k = Mob.SENDABLE[i];
             put(9 + i / 5 * 18 + i % 5, icon(k), c -> {
                 if (s.upgrading || c.isRightClick() || s.g.level(k) == 0) {
-                    if (s.say(s.game().unlock(s.g, k))) p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1.5f);
+                    String queue = queue(k);
+                    if (!queue.isEmpty()) {
+                        s.say(Game.Deny.ORDER);
+                        s.hint(Text.of("Сначала открой: " + queue, Text.BAD));
+                    } else if (s.say(s.game().unlock(s.g, k))) p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1.5f);
                     return;
                 }
                 int n = c.isShiftClick() ? Rules.WAVE : 1;
@@ -117,12 +132,12 @@ public final class TroopsMenu extends Menu {
         for (int i = 0; i < Mob.SENDABLE.length; i++) {
             Mob k = Mob.SENDABLE[i];
             int lv = s.g.level(k);
-            boolean ready = lv < 5 && s.g.exp >= k.exp[lv];
+            boolean shut = !queue(k).isEmpty(), ready = !shut && lv < 5 && s.g.exp >= k.exp[lv];
             Material m = ready ? Material.YELLOW_STAINED_GLASS_PANE : lv == 0 ? Material.BLACK_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE;
             List<Component> l = new ArrayList<>();
             l.add(Text.line(Text.GRAY, lv == 0 ? "Отправка будет: " : "Отправка: ", Text.GOLD, Text.coins(k.cost[Math.max(1, lv) - 1])));
             if (lv > 0 && lv < 5) l.add(Text.line(Text.GRAY, "На уровне " + Text.roman(lv + 1) + ": ", Text.GOLD, Text.coins(k.cost[lv])));
-            l.add(ready ? Text.of("Опыта хватает: ПКМ по мобу", Text.EXP) : lv == 5 ? Text.of("Выше некуда", Text.GOLD) : Text.of((lv == 0 ? "Открыть" : "Следующий уровень") + " за " + Text.num(k.exp[lv]) + " опыта", Text.GRAY));
+            l.add(shut ? Text.of("Открывается после: " + k.before().title, Text.GRAY) : ready ? Text.of("Опыта хватает: ПКМ по мобу", Text.EXP) : lv == 5 ? Text.of("Выше некуда", Text.GOLD) : Text.of((lv == 0 ? "Открыть" : "Следующий уровень") + " за " + Text.num(k.exp[lv]) + " опыта", Text.GRAY));
             put(18 + i / 5 * 18 + i % 5, Items.of(m, Math.max(1, lv), false, Text.of(lv == 0 ? k.title + ": закрыт" : k.title + ": уровень " + Text.roman(lv), lv == 0 ? Text.GRAY : Text.SKY), l));
         }
         for (int i = 0; i < Rules.WAVE; i++) {

@@ -20,6 +20,7 @@ public final class Game {
     public enum Deny {
         COINS("Не хватает монет"),
         EXP("Не хватает опыта"),
+        ORDER("Мобы открываются по очереди: сначала предыдущий"),
         COOLDOWN("Ещё не перезарядилось"),
         NEAR("Слишком близко к такой же башне"),
         ONE("Такая башня может быть только одна"),
@@ -152,7 +153,9 @@ public final class Game {
         /** Какое по счёту деление слизня и когда моба последний раз ранили. */
         public int gen, hit = -99;
         double burnDps;
-        int burnBy = -1, poisonBy = -1, ignited = -999, attackAt, summonAt, eatAt, healTick, healCount;
+        int burnBy = -1, poisonBy = -1, ignited = -999, attackAt, summonAt, eatAt, healAt, healed = -999, cure;
+        /** До этого тика ведьма сбита ударом и не бросает зелья. */
+        public int hush;
         /** Волна, с которой пришёл. null: ничья волна или черновик. */
         Wave wave;
 
@@ -199,6 +202,8 @@ public final class Game {
         int wait = 10;
         byte[] cover;
         long coverKey = -1;
+        /** Первый и последний участок дороги, до которого башня достаёт. */
+        int from, to;
 
         Built(int id, Tower kind, int spot, int owner, int spent) {
             this.id = id;
@@ -220,6 +225,8 @@ public final class Game {
             w.wait = wait;
             w.cover = cover;
             w.coverKey = coverKey;
+            w.from = from;
+            w.to = to;
             return w;
         }
     }
@@ -308,7 +315,7 @@ public final class Game {
     public final Track track;
     public final List<Gamer> players = new ArrayList<>();
     public final Team[] teams = {new Team(0), new Team(1)};
-    public final List<Ev> events = new ArrayList<>();
+    public List<Ev> events = new ArrayList<>();
     /** Тик матча и тик начала боя. */
     public int t, t0 = -1;
     public Phase phase = Phase.PREP;
@@ -381,11 +388,17 @@ public final class Game {
         Track.Spot me = spot(spot);
         double x = me.cx(), y = me.cy(), r2 = c.range * c.range;
         List<double[]> walls = new ArrayList<>();
+        long key = spot * 100L + Math.round(c.range), near = 0; // соседи складываются без порядка: важно, кто стоит, а не когда построен
         for (Built w : teams[team].towers) {
             if (w.id == self || w.spot == spot) continue;
             Track.Spot s = spot(w.spot);
-            if (Math.hypot(s.cx() - x, s.cy() - y) < c.range + 3) walls.add(new double[] {s.cx(), s.cy(), s.size() / 2.0 - 0.4});
+            if (Math.hypot(s.cx() - x, s.cy() - y) >= c.range + 3) continue;
+            walls.add(new double[] {s.cx(), s.cy(), s.size() / 2.0 - 0.4});
+            long h = (w.spot + 1) * 0x9E3779B97F4A7C15L;
+            near += h ^ h >>> 29;
         }
+        byte[] ready = track.sight.get(key * 0x100000001B3L ^ near);
+        if (ready != null) return ready;
         byte[] out = new byte[track.n];
         for (int i = 0; i < track.n; i++) {
             double dx = track.px[i] - x, dy = track.py[i] - y;
@@ -399,6 +412,8 @@ public final class Game {
             }
             out[i] = (byte) (clear ? 3 : 1);
         }
+        if (track.sight.size() > 20000) track.sight.clear();
+        track.sight.put(key * 0x100000001B3L ^ near, out);
         return out;
     }
 
@@ -428,6 +443,12 @@ public final class Game {
         if (w.coverKey != key) {
             w.cover = coverage(team, w.spot, w.kind, w.now(), w.id);
             w.coverKey = key;
+            w.from = w.cover.length;
+            w.to = -1;
+            for (int i = 0; i < w.cover.length; i++) if (w.cover[i] != 0) {
+                w.from = Math.min(w.from, i);
+                w.to = i;
+            }
         }
         return w.cover;
     }
@@ -540,10 +561,25 @@ public final class Game {
         int l = p.level(k);
         if (k == Mob.WITHER) return Deny.NONE;
         if (l >= 5) return Deny.MAX;
+        if (l == 0 && k.before() != null && p.level(k.before()) == 0) return Deny.ORDER;
         if (p.exp < k.exp[l]) return Deny.EXP;
         p.exp -= k.exp[l];
         p.lv[k.ordinal()]++;
         return null;
+    }
+
+    /** Сколько опыта нужно, чтобы довести моба до уровня to вместе с теми, кого надо открыть перед ним. */
+    public static double course(Gamer p, Mob k, int to) {
+        double c = 0;
+        for (int l = p.level(k); l < to; l++) c += k.exp[l];
+        for (Mob b = k.before(); b != null && p.level(b) == 0; b = b.before()) c += b.exp[0];
+        return c;
+    }
+
+    /** Открывает по очереди всех, кто стоит перед мобом, и поднимает его до уровня to, пока хватает опыта. */
+    public void learn(Gamer p, Mob k, int to) {
+        if (k.before() != null && p.level(k.before()) == 0) learn(p, k.before(), 1);
+        while (p.level(k) < to) if (unlock(p, k) != null) return;
     }
 
     public Deny mine(Gamer p) {
@@ -717,7 +753,9 @@ public final class Game {
     private void fence(Gamer p) {
         if (FENCE[p.level] == 0 || t < p.hitAt || teams[p.team].mobs.isEmpty()) return;
         Team T = teams[p.team];
-        Unit m = first(T, q -> !q.dead && q.s > 6 && q.can(Tag.SWORD));
+        // умные боты сбивают ведьму раньше, чем она бросит зелье
+        Unit m = p.level < 2 ? null : first(T, q -> q.kind == Mob.WITCH && !q.dead && q.s > 6 && t + 20 > q.healAt && patient(T, q) != null);
+        if (m == null) m = first(T, q -> !q.dead && q.s > 6 && q.can(Tag.SWORD));
         if (m == null) return;
         slash(p, m.id, false);
         p.hitAt = t + Rules.ticks(FENCE[p.level]);
@@ -783,6 +821,7 @@ public final class Game {
         double real = Math.min(d, m.hp);
         m.hp -= d;
         m.hit = t;
+        if (m.kind == Mob.WITCH && w == null && by >= 0) hush(T, m);
         if (w != null) w.damage += real;
         if (by >= 0) players.get(by).damage += real;
         if (m.hp <= 0) die(T, m, by, w);
@@ -906,17 +945,37 @@ public final class Game {
                 hitCastle(T, m.kind.dmg[m.lv - 1] * Math.pow(Rules.SPLIT_HIT, m.gen), m);
             }
         }
-        if (second) for (Unit w : T.mobs) {
-            if (w.dead || w.kind != Mob.WITCH) continue;
-            for (Unit m : T.mobs) {
-                if (m == w || m.dead || m.boss() || Math.abs(m.s - w.s) > Rules.WITCH_RANGE) continue;
-                if (m.healTick != t) {
-                    m.healTick = t;
-                    m.healCount = 0;
-                }
-                if (m.healCount++ < Rules.WITCH_MAX) m.hp = Math.min(m.max, m.hp + m.max * Rules.WITCH_HEAL);
-            }
+        if (t % 5 == 0) for (Unit w : T.mobs) if (!w.dead && w.kind == Mob.WITCH && t >= w.healAt) brew(T, w);
+    }
+
+    // ---------- ведьма ----------
+
+    /** Бросает зелье одному мобу и снова варит. */
+    private void brew(Team T, Unit w) {
+        Unit b = patient(T, w);
+        if (b == null) return;
+        double d = Math.min(b.max - b.hp, Rules.WITCH_HEAL[w.lv - 1]);
+        b.hp += d;
+        b.healed = t;
+        w.healAt = t + Rules.ticks(Rules.WITCH_EVERY);
+        events.add(new Ev(Ev.Type.BREW, T.id).unit(w).units(List.of(b)).damage(d));
+    }
+
+    /** Самый раненый рядом. Ведьм она не лечит, а два зелья подряд одному мобу не помогают, сколько бы ведьм ни шло. */
+    private Unit patient(Team T, Unit w) {
+        Unit b = null;
+        for (Unit m : T.mobs) {
+            if (m.dead || m.kind == Mob.WITCH || m.boss() || m.hp >= m.max || t - m.healed < Rules.ticks(Rules.WITCH_EVERY) || Math.abs(m.s - w.s) > Rules.WITCH_RANGE) continue;
+            if (b == null || m.hp / m.max < b.hp / b.max) b = m;
         }
+        return b;
+    }
+
+    /** Удар самого игрока, а не башни, сбивает ведьму: какое-то время она не бросает. */
+    private void hush(Team T, Unit w) {
+        if (w.hush <= t) events.add(new Ev(Ev.Type.HUSH, T.id).unit(w));
+        w.hush = t + Rules.ticks(Rules.WITCH_HUSH);
+        w.healAt = Math.max(w.healAt, w.hush);
     }
 
     private void hitCastle(Team T, double d, Unit m) {
@@ -982,7 +1041,10 @@ public final class Game {
                     }
                 }
                 case HEAL -> {
-                    if (age % Rules.TPS == 5) for (Unit m : T.mobs) if (inside.test(m)) m.hp = Math.min(m.max, m.hp + m.max * Rules.POTION_HEAL);
+                    if (age % Rules.TPS == 5) for (Unit m : T.mobs) if (inside.test(m) && (m.cure == 0 || m.cure == a.id)) { // каждого моба зелье лечит только один раз
+                        m.cure = a.id;
+                        m.hp = Math.min(m.max, m.hp + m.max * Rules.POTION_HEAL);
+                    }
                 }
                 default -> { }
             }
@@ -1021,6 +1083,7 @@ public final class Game {
             }
             if (T.mobs.isEmpty()) continue;
             byte[] cv = cover(T.id, w);
+            if (away(T, w)) continue;
             boolean air = w.kind.air || c.air;
             Predicate<Unit> sees = m -> {
                 if (m.dead) return false;
@@ -1031,8 +1094,8 @@ public final class Game {
             if (w.kind.pulse) fired = pulse(T, w, c, sees);
             else {
                 Unit m = null;
-                if (w.kind == Tower.ZEUS) m = first(T, q -> q.kind == Mob.GIANT && sees.test(q));
-                if (m == null) m = first(T, sees);
+                if (w.kind == Tower.ZEUS) m = first(T, w, q -> q.kind == Mob.GIANT && sees.test(q));
+                if (m == null) m = first(T, w, sees);
                 if (m != null) {
                     fired = true;
                     fire(T, w, c, m, sees);
@@ -1060,17 +1123,30 @@ public final class Game {
         return null;
     }
 
-    private static List<Unit> firsts(Team T, int n, Predicate<Unit> f) {
+    /** Никто из мобов ещё не дошёл до башни или все уже прошли. Мобы стоят по порядку, впереди идущие первыми. */
+    private static boolean away(Team T, Built w) {
+        return T.mobs.get(0).s * 2 + 1 < w.from || T.mobs.get(T.mobs.size() - 1).s * 2 - 1 > w.to;
+    }
+
+    private static Unit first(Team T, Built w, Predicate<Unit> f) {
+        for (Unit m : T.mobs) {
+            if (m.s * 2 + 1 < w.from) break;
+            if (m.s * 2 - 1 <= w.to && f.test(m)) return m;
+        }
+        return null;
+    }
+
+    private static List<Unit> firsts(Team T, Built w, int n, Predicate<Unit> f) {
         List<Unit> list = new ArrayList<>();
         for (Unit m : T.mobs) {
-            if (list.size() >= n) break;
-            if (f.test(m)) list.add(m);
+            if (list.size() >= n || m.s * 2 + 1 < w.from) break;
+            if (m.s * 2 - 1 <= w.to && f.test(m)) list.add(m);
         }
         return list;
     }
 
     private boolean pulse(Team T, Built w, Lv c, Predicate<Unit> sees) {
-        List<Unit> list = firsts(T, Integer.MAX_VALUE, sees), hit = new ArrayList<>();
+        List<Unit> list = firsts(T, w, Integer.MAX_VALUE, sees), hit = new ArrayList<>();
         if (list.isEmpty()) return false;
         for (Unit m : list) {
             switch (w.kind) {
@@ -1139,7 +1215,7 @@ public final class Game {
                     break;
                 }
                 double d = c.dmg / c.shots;
-                List<Unit> list = firsts(T, c.shots, sees);
+                List<Unit> list = firsts(T, w, c.shots, sees);
                 for (int i = 0; i < c.shots; i++) {
                     Unit q = i < list.size() && !list.get(i).dead ? list.get(i) : null;
                     if (q == null) for (Unit z : list) if (!z.dead) {
@@ -1163,7 +1239,7 @@ public final class Game {
                     blows.add(new Blow(t + Rules.ticks(0.8), T.id, Late.KAMIKAZE, m.id, m.s, m.side, c.dmg, 0, c.blast, 0, w.owner, w.id));
                     break;
                 }
-                List<Unit> list = firsts(T, c.shots, sees);
+                List<Unit> list = firsts(T, w, c.shots, sees);
                 for (int i = 0; i < c.shots; i++) {
                     Unit q = list.get(i % list.size());
                     events.add(new Ev(Ev.Type.BEAST, T.id).tower(w).unit(q).count(1));
@@ -1192,7 +1268,8 @@ public final class Game {
     private void leech(Team T, Built w) {
         Lv c = w.now();
         byte[] cv = cover(T.id, w);
-        List<Unit> tg = firsts(T, Integer.MAX_VALUE, m -> !m.dead && cv[(int) Math.round(m.s * 2)] != 0 && m.can(Tag.LEECH));
+        if (T.mobs.isEmpty() || away(T, w)) return;
+        List<Unit> tg = firsts(T, w, Integer.MAX_VALUE, m -> !m.dead && cv[(int) Math.round(m.s * 2)] != 0 && m.can(Tag.LEECH));
         if (tg.isEmpty()) return;
         w.charge++;
         List<Unit> beams = tg.subList(0, Math.min(c.shots, tg.size()));
@@ -1335,6 +1412,12 @@ public final class Game {
         g.phase = phase == Phase.ARMA ? Phase.ARMA : Phase.PLAY;
         g.arma = arma;
         g.ids = ids + 1_000_000;
+        g.events = new ArrayList<>() { // черновик никто не смотрит
+            @Override
+            public boolean add(Ev e) {
+                return false;
+            }
+        };
         Team A = teams[team], B = g.teams[team];
         B.hp = A.hp;
         B.version = A.version;
@@ -1347,15 +1430,27 @@ public final class Game {
         return g;
     }
 
-    /** Проигрывает на черновике волны waves, которые уходят одна за другой по откату. tough: во сколько раз они крепче настоящих. */
+    /** Волны одного хозяина: уходят одна за другой по откату. */
+    record Volley(int owner, int[] lv, List<List<Mob>> waves) {}
+
     Fate play(int team, List<List<Mob>> waves, int[] level, int owner, double tough, double gap, double seconds) {
+        return play(team, List.of(new Volley(owner, level, waves)), owner, tough, gap, seconds);
+    }
+
+    /** Проигрывает на черновике залпы. owner: чей опыт считать, tough: во сколько раз мобы крепче настоящих. */
+    Fate play(int team, List<Volley> volleys, int owner, double tough, double gap, double seconds) {
+        return play(team, volleys, owner, tough, gap, seconds, 1e6);
+    }
+
+    /** enough: после такого урона дальше считать незачем. */
+    Fate play(int team, List<Volley> volleys, int owner, double tough, double gap, double seconds, double enough) {
         Team T = teams[team];
         double all = 1e7;
         T.hp = all;
         List<Spawn> mine = new ArrayList<>();
-        for (int i = 0; i < waves.size(); i++) for (int j = 0; j < waves.get(i).size(); j++) {
-            Mob k = waves.get(i).get(j);
-            mine.add(new Spawn(t + 4 + Rules.ticks(gap * i) + j * Rules.SPAWN_GAP, team, k, Math.max(1, level[k.ordinal()]), owner, null));
+        for (Volley v : volleys) for (int i = 0; i < v.waves.size(); i++) for (int j = 0; j < v.waves.get(i).size(); j++) {
+            Mob k = v.waves.get(i).get(j);
+            mine.add(new Spawn(t + 4 + Rules.ticks(gap * i) + j * Rules.SPAWN_GAP, team, k, Math.max(1, v.lv[k.ordinal()]), v.owner, null));
         }
         spawns.addAll(mine);
         int from = t, till = t + Rules.ticks(seconds);
@@ -1368,7 +1463,7 @@ public final class Game {
                 Spawn q = spawns.get(i);
                 if (q.at > t) continue;
                 Unit m = spawn(q.team, q.kind, q.lv, q.owner, null);
-                if (q.owner == owner) m.hp = m.max *= tough;
+                if (mine.contains(q)) m.hp = m.max *= tough;
                 spawns.remove(i--);
             }
             if (!T.clouds.isEmpty()) stepClouds(T);
@@ -1385,7 +1480,7 @@ public final class Game {
             stepMines(T);
             stepBlows();
             T.mobs.removeIf(m -> m.dead);
-            events.clear();
+            if (all - T.hp >= enough) break;
         }
         return new Fate(all - T.hp, players.get(owner).gotExp - exp, (t - from) / (double) Rules.TPS, leaks);
     }
@@ -1436,6 +1531,9 @@ public final class Game {
 
     /** Впереди идущие в начале списка: башни бьют первого. Список почти отсортирован, поэтому вставками. */
     private static void front(List<Unit> list) {
+        boolean ok = true;
+        for (int i = 1, n = list.size(); i < n && ok; i++) ok = list.get(i - 1).s >= list.get(i).s;
+        if (ok) return;
         Unit[] a = list.toArray(new Unit[0]);
         for (int i = 1; i < a.length; i++) {
             Unit m = a[i];

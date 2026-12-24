@@ -88,10 +88,14 @@ use
 ms 700
 hover 12
 shot price_closed
+cmd td expect opened 1
+pick 12
+cmd td expect opened 1
 pick 9
 pick 9
 pick 9
 pick 10 right
+cmd td expect opened 2
 pick 10
 hover 10
 shot price_next
@@ -178,6 +182,29 @@ use
 ms 900
 shot freeze
 cmd td expect clouds 1
+
+# --- ведьма: бросает зелье раненому, а удар мечом её сбивает ---
+cmd td clear
+cmd td send SKELETON 3 3
+cmd td send WITCH 2 3
+ms 7000
+slot 6
+cmd td wound 0.3
+cmd td near 4.5 2 WITCH
+ms 600
+shot witch_throw
+ms 500
+shot witch_throw2
+ms 500
+shot witch_throw3
+ms 500
+shot witch_throw4
+cmd td near 2.5 0 WITCH
+ms 300
+attack
+ms 300
+cmd td expect hushed 1 2
+shot witch_hush
 
 # --- способности: четыре у меча (ПКМ), четыре у лука (ЛКМ) ---
 cmd td clear

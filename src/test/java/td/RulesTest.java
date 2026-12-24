@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import td.core.Game;
 import td.core.Mob;
+import td.core.Potion;
 import td.core.Rules;
 import td.core.Skill;
 import td.core.Tower;
@@ -43,7 +44,7 @@ class RulesTest {
             for (int l = 1; l < (int) t[2]; l++) assertNull(g.upgrade(me, g.teams[0].at(at).id, 0));
         }
         g.ready();
-        while (foe.level(mob) < 1) g.unlock(foe, mob);
+        g.learn(foe, mob, 1);
         assertNull(g.send(foe, new ArrayList<>(Collections.nCopies(n, mob))));
         for (int i = 0; i < 20 * 600 && g.phase != Game.Phase.END; i++) {
             g.tick();
@@ -105,7 +106,7 @@ class RulesTest {
         Game g = game(Rules.Pricing.NORMAL, Rules.Arma.BOLT, 1, 0, 3, false);
         Game.Gamer foe = g.players.get(1);
         g.players.get(0).coins = foe.coins = foe.exp = 1e6;
-        while (foe.level(k) < lv) g.unlock(foe, k);
+        g.learn(foe, k, lv);
         g.ready();
         assertNull(g.send(foe, new ArrayList<>(Collections.nCopies(12, k))));
         return g;
@@ -135,6 +136,84 @@ class RulesTest {
             for (int t = 0; t < 40; t++) g.tick();
             assertTrue(me.damage > before, k.title + " никого не ранит");
         }
+    }
+
+    @Test
+    void mobsOpenOneAfterAnother() {
+        Game g = game(Rules.Pricing.NORMAL, Rules.Arma.BOLT, 1, 0, 3, false);
+        Game.Gamer me = g.players.get(0);
+        me.exp = 1e4;
+        assertEquals(Game.Deny.ORDER, g.unlock(me, Mob.SKELETON));
+        assertEquals(100 + 150 + 200, Game.course(me, Mob.SKELETON, 1));
+        g.learn(me, Mob.SKELETON, 4);
+        assertEquals(1, me.level(Mob.PIGMAN));
+        assertEquals(4, me.level(Mob.SKELETON));
+        assertEquals(0, me.level(Mob.CREEPER));
+        assertNull(g.unlock(me, Mob.CREEPER));
+    }
+
+    /** Враг послал эту волну, все вышли на дорогу и ранены: осталась десятая часть здоровья. */
+    private static Game wounded(List<Mob> wave) {
+        Game g = game(Rules.Pricing.NORMAL, Rules.Arma.BOLT, 1, 0, 3, false);
+        Game.Gamer foe = g.players.get(1);
+        foe.coins = foe.exp = 1e6;
+        for (Mob k : wave) g.learn(foe, k, 5);
+        g.ready();
+        assertNull(g.send(foe, new ArrayList<>(wave)));
+        for (int i = 0; i < 40; i++) g.tick();
+        for (Game.Unit m : g.teams[0].mobs) m.hp = m.max / 10;
+        return g;
+    }
+
+    private static Game.Unit find(Game g, Mob k) {
+        return g.teams[0].mobs.stream().filter(m -> m.kind == k).findFirst().orElseThrow();
+    }
+
+    /** Три ведьмы лечат не сильнее одной и не лечат друг друга. */
+    @Test
+    void witchesDoNotStack() {
+        for (int n = 1; n <= 3; n++) {
+            List<Mob> wave = new ArrayList<>(Collections.nCopies(n, Mob.WITCH));
+            wave.add(0, Mob.SKELETON);
+            Game g = wounded(wave);
+            Game.Unit m = find(g, Mob.SKELETON), w = find(g, Mob.WITCH);
+            double before = m.hp, sick = w.hp;
+            for (int i = 0; i < Rules.ticks(Rules.WITCH_EVERY * 5); i++) g.tick();
+            assertEquals(before + Rules.WITCH_HEAL[4] * 5, m.hp, Rules.WITCH_HEAL[4] + 1, "Ведьм: " + n);
+            assertEquals(sick, w.hp);
+        }
+    }
+
+    @Test
+    void playerInterruptsWitch() {
+        Game g = wounded(List.of(Mob.SKELETON, Mob.WITCH));
+        Game.Unit m = find(g, Mob.SKELETON), w = find(g, Mob.WITCH);
+        w.hp = w.max;
+        g.shoot(g.players.get(0), w.id, true);
+        double before = m.hp;
+        for (int i = 1; i <= 200; i++) {
+            if (i % 40 == 0) g.shoot(g.players.get(0), w.id, true);
+            g.tick();
+        }
+        assertEquals(before, m.hp);
+        for (int i = 0; i < 120; i++) g.tick();
+        assertTrue(m.hp > before, "Ведьма так и не очнулась");
+    }
+
+    @Test
+    void healingPotionHelpsEachMobOnce() {
+        Game g = wounded(List.of(Mob.SKELETON));
+        Game.Gamer foe = g.players.get(1);
+        Game.Unit m = find(g, Mob.SKELETON);
+        g.unlock(foe, Potion.HEAL);
+        double[] hp = new double[3];
+        for (int n = 1; n <= 2; n++) {
+            assertNull(g.drink(foe, Potion.HEAL, m.s + 5));
+            for (int i = 0; i < 20 * 25; i++) g.tick();
+            hp[n] = m.hp;
+        }
+        assertTrue(hp[1] > m.max * 0.3, "Первое зелье не помогло");
+        assertEquals(hp[1], hp[2]);
     }
 
     /** Половинки слизня и скелет без скакуна не сбивают счёт волны. */
