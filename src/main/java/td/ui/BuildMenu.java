@@ -63,7 +63,7 @@ public final class BuildMenu extends Menu {
             lore.addAll(Items.wrap(k.text, Text.GRAY));
             lore.add(Component.empty());
             lore.add(no == null ? Text.of("ЛКМ: построить", Text.GOOD) : Text.of(no.text, Text.BAD));
-            put(at[i], Items.of(icon(k), 1, false, Text.line(no == null ? Text.WHITE : Text.GRAY, k.title + "  ", Text.GOLD, Text.num(k.base[0].cost) + " монет"), lore), c -> {
+            put(at[i], Items.of(icon(k), 1, false, Text.line(no == null ? Text.WHITE : Text.GRAY, k.title + "  ", Text.GOLD, Text.coins(k.base[0].cost)), lore), c -> {
                 if (!s.say(s.game().build(s.g, spot, k))) return;
                 s.lastTower = k;
                 p.closeInventory();

@@ -155,7 +155,7 @@ public final class Match {
     private static final Map<Potion, Color> TINT = Map.of(Potion.FREEZE, Color.fromRGB(0x9CD8FF), Potion.INFERNO, Color.fromRGB(0xFF7A1A), Potion.STORM, Color.fromRGB(0xE8E060), Potion.METEOR, Color.fromRGB(0xB03A2E), Potion.HEAL, Color.fromRGB(0xF82423), Potion.SPEED, Color.fromRGB(0x33EBFF));
 
     private static ItemStack bottle(Potion k) {
-        ItemStack i = Items.of(Material.SPLASH_POTION, Text.line(Text.GOLD, "Зелье: " + k.title + "  ", Text.WHITE, Text.num(k.cost) + " монет"), Text.of("ПКМ: кинуть на " + (k.defence ? "свою дорогу" : "дорогу врага"), Text.GRAY));
+        ItemStack i = Items.of(Material.SPLASH_POTION, Text.line(Text.GOLD, "Зелье: " + k.title + "  ", Text.WHITE, Text.coins(k.cost)), Text.of("ПКМ: кинуть на " + (k.defence ? "свою дорогу" : "дорогу врага"), Text.GRAY));
         i.editMeta(PotionMeta.class, m -> m.setColor(TINT.get(k)));
         return i;
     }

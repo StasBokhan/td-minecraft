@@ -45,9 +45,9 @@ public final class BazaarMenu extends Menu {
         Game g = s.game();
         int m = s.g.mine, mul = g.o.pricing.mul;
         List<Component> lore = new ArrayList<>();
-        lore.add(Text.line(Text.GRAY, "Сейчас ", Text.GOLD, Text.num(g.income(s.g)) + " монет в секунду"));
+        lore.add(Text.line(Text.GRAY, "Сейчас ", Text.GOLD, Text.coins(g.income(s.g)) + " в секунду"));
         if (m < Rules.MINE.length - 1) {
-            lore.add(Text.line(Text.GRAY, "Станет ", Text.GOLD, Text.num(Rules.MINE[m + 1] * mul) + " монет в секунду"));
+            lore.add(Text.line(Text.GRAY, "Станет ", Text.GOLD, Text.coins(Rules.MINE[m + 1] * mul) + " в секунду"));
             lore.add(Component.empty());
             lore.add(Text.line(Text.GRAY, "Цена ", Text.EXP, Text.num(Rules.MINE_EXP[m + 1]) + " опыта"));
             lore.add(need(s.g.exp >= Rules.MINE_EXP[m + 1], "ЛКМ: улучшить", Rules.MINE_EXP[m + 1] - s.g.exp, "опыта"));
@@ -61,7 +61,7 @@ public final class BazaarMenu extends Menu {
         bow.add(Text.of("Стреляй по мобам на своей дороге сам", Text.GRAY));
         bow.add(Component.empty());
         if (b < Rules.BOW.length - 1) {
-            bow.add(Text.line(Text.GRAY, "Следующий: урон ", Text.WHITE, Text.dec(Rules.BOW[b + 1]), Text.GRAY, " за ", Text.GOLD, Text.num(Rules.BOW_COST[b + 1]) + " монет"));
+            bow.add(Text.line(Text.GRAY, "Следующий: урон ", Text.WHITE, Text.dec(Rules.BOW[b + 1]), Text.GRAY, " за ", Text.GOLD, Text.coins(Rules.BOW_COST[b + 1])));
             bow.add(need(s.g.coins >= Rules.BOW_COST[b + 1], "ЛКМ: улучшить", Rules.BOW_COST[b + 1] - s.g.coins, "монет"));
         } else bow.add(Text.of("Лучше лука не бывает", Text.GOLD));
         put(15, Items.of(Material.BOW, b + 1, false, Text.line(Text.WHITE, "Лук ", Text.GOLD, Text.roman(b + 1)), bow), c -> {
@@ -78,10 +78,10 @@ public final class BazaarMenu extends Menu {
             l.add(Text.line(Text.GRAY, "Кидать на ", Text.WHITE, k.defence ? "свою дорогу" : "дорогу врага", Text.GRAY, ", " + Text.dec(k.lasts) + " с"));
             l.add(Component.empty());
             if (has) {
-                l.add(Text.line(Text.GRAY, "Один бросок ", Text.GOLD, Text.num(k.cost) + " монет"));
+                l.add(Text.line(Text.GRAY, "Один бросок ", Text.GOLD, Text.coins(k.cost)));
                 l.add(Text.of(picked ? "Лежит в руке" : "ЛКМ: взять в руку", picked ? Text.GOLD : Text.GOOD));
             } else {
-                l.add(Text.line(Text.GRAY, "Рецепт ", Text.EXP, Text.num(k.exp) + " опыта", Text.GRAY, ", бросок ", Text.GOLD, Text.num(k.cost) + " монет"));
+                l.add(Text.line(Text.GRAY, "Рецепт ", Text.EXP, Text.num(k.exp) + " опыта", Text.GRAY, ", бросок ", Text.GOLD, Text.coins(k.cost)));
                 l.add(need(s.g.exp >= k.exp, "ЛКМ: открыть рецепт", k.exp - s.g.exp, "опыта"));
             }
             put(at[i], Items.of(has ? icon(k) : Material.GLASS_BOTTLE, 1, picked, Text.line(has ? Text.WHITE : Text.GRAY, "Зелье: " + k.title), l), c -> {

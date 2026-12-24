@@ -47,6 +47,11 @@ public final class Text {
         return WHOLE.format(Math.floor(v + 1e-9));
     }
 
+    /** 43 монеты, 1 200 монет. */
+    public static String coins(double v) {
+        return num(v) + " " + form((long) Math.floor(v + 1e-9), "монета", "монеты", "монет");
+    }
+
     public static String dec(double v) {
         return TENTH.format(v);
     }
@@ -62,8 +67,12 @@ public final class Text {
 
     /** 1 моб, 2 моба, 5 мобов. */
     public static String plural(long n, String one, String few, String many) {
+        return n + " " + form(n, one, few, many);
+    }
+
+    private static String form(long n, String one, String few, String many) {
         long a = Math.abs(n) % 100, b = a % 10;
-        return n + " " + (a > 10 && a < 20 ? many : b == 1 ? one : b >= 2 && b <= 4 ? few : many);
+        return a > 10 && a < 20 ? many : b == 1 ? one : b >= 2 && b <= 4 ? few : many;
     }
 
     /** Полоска из n делений, заполненная на долю k. */

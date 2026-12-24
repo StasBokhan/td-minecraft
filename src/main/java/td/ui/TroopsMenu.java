@@ -50,6 +50,10 @@ public final class TroopsMenu extends Menu {
         return now.equals(next) ? Text.line(Text.GRAY, what + " ", c, now) : Text.line(Text.GRAY, what + " ", c, now, Text.DIM, " → ", c, next);
     }
 
+    private static Component price(String what, int now, int next) {
+        return row(what, now == next ? Text.coins(now) : Text.num(now), Text.coins(next), Text.GOLD);
+    }
+
     /** Закрытый моб показывает I уровень, открытый: что есть сейчас и что даст прокачка. */
     private ItemStack icon(Mob k) {
         int lv = s.g.level(k), a = Math.max(1, lv) - 1, b = lv == 0 ? 0 : Math.min(4, lv);
@@ -57,8 +61,8 @@ public final class TroopsMenu extends Menu {
         int mul = s.game().o.pricing.mul;
         List<Component> lore = new ArrayList<>();
         lore.add(Text.of(lv == 0 ? "Пока закрыт. На I уровне:" : lv == 5 ? "Уровень максимальный" : "Сейчас и на уровне " + Text.roman(lv + 1) + ":", Text.SKY));
-        lore.add(row("Отправка", Text.num(k.cost[a]), Text.num(k.cost[b]) + " монет", Text.GOLD));
-        lore.add(row("Волна из " + Rules.WAVE, Text.num(k.cost[a] * Rules.WAVE), Text.num(k.cost[b] * Rules.WAVE) + " монет", Text.GOLD));
+        lore.add(price("Отправка", k.cost[a], k.cost[b]));
+        lore.add(price("Волна из " + Rules.WAVE, k.cost[a] * Rules.WAVE, k.cost[b] * Rules.WAVE));
         lore.add(row("Здоровье", Text.num(k.hp[a]), Text.num(k.hp[b]), Text.WHITE));
         lore.add(row("Скорость", Text.dec(k.speed[a]), Text.dec(k.speed[b]), Text.WHITE));
         lore.add(row("Урон замку", Text.dec(k.dmg[a]), Text.dec(k.dmg[b]), Text.WHITE));
@@ -73,7 +77,7 @@ public final class TroopsMenu extends Menu {
             if (!up) lore.add(Text.of("ЛКМ: добавить   Shift: до 12", Text.GOOD));
             if (lv < 5) lore.add(price((up ? "Клик" : "ПКМ") + ": уровень " + Text.roman(lv + 1), k.exp[lv]));
         }
-        Component name = Text.line(lv == 0 ? Text.GRAY : Text.WHITE, k.title + " ", Text.SKY, Text.roman(Math.max(1, lv)), Text.GOLD, "  " + Text.num(k.cost[a]) + " монет", Text.GRAY, lv == 0 ? "  закрыт" : "");
+        Component name = Text.line(lv == 0 ? Text.GRAY : Text.WHITE, k.title + " ", Text.SKY, Text.roman(Math.max(1, lv)), Text.GOLD, "  " + Text.coins(k.cost[a]), Text.GRAY, lv == 0 ? "  закрыт" : "");
         return Items.of(lv == 0 ? Material.GRAY_DYE : egg(k, up ? lv + 1 : lv), Math.max(1, lv), up && enough, name, lore);
     }
 
@@ -116,8 +120,8 @@ public final class TroopsMenu extends Menu {
             boolean ready = lv < 5 && s.g.exp >= k.exp[lv];
             Material m = ready ? Material.YELLOW_STAINED_GLASS_PANE : lv == 0 ? Material.BLACK_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE;
             List<Component> l = new ArrayList<>();
-            l.add(Text.line(Text.GRAY, lv == 0 ? "Отправка будет стоить " : "Отправка стоит ", Text.GOLD, Text.num(k.cost[Math.max(1, lv) - 1]) + " монет"));
-            if (lv > 0 && lv < 5) l.add(Text.line(Text.GRAY, "На уровне " + Text.roman(lv + 1) + " будет ", Text.GOLD, Text.num(k.cost[lv]) + " монет"));
+            l.add(Text.line(Text.GRAY, lv == 0 ? "Отправка будет: " : "Отправка: ", Text.GOLD, Text.coins(k.cost[Math.max(1, lv) - 1])));
+            if (lv > 0 && lv < 5) l.add(Text.line(Text.GRAY, "На уровне " + Text.roman(lv + 1) + ": ", Text.GOLD, Text.coins(k.cost[lv])));
             l.add(ready ? Text.of("Опыта хватает: ПКМ по мобу", Text.EXP) : lv == 5 ? Text.of("Выше некуда", Text.GOLD) : Text.of((lv == 0 ? "Открыть" : "Следующий уровень") + " за " + Text.num(k.exp[lv]) + " опыта", Text.GRAY));
             put(18 + i / 5 * 18 + i % 5, Items.of(m, Math.max(1, lv), false, Text.of(lv == 0 ? k.title + ": закрыт" : k.title + ": уровень " + Text.roman(lv), lv == 0 ? Text.GRAY : Text.SKY), l));
         }
@@ -139,7 +143,7 @@ public final class TroopsMenu extends Menu {
             ok();
         });
         put(47, Items.of(Material.EXPERIENCE_BOTTLE, Text.line(Text.EXP, Text.num(s.g.exp) + " опыта"), Text.of("Опыт дают твои мобы, когда гибнут", Text.GRAY), Text.of("на дороге врага.", Text.GRAY)));
-        put(48, Items.of(Material.GOLD_NUGGET, Text.line(Text.GOLD, Text.num(s.g.coins) + " монет"), Text.line(Text.GRAY, "Шахта даёт ", Text.GOLD, Text.num(s.game().income(s.g)), Text.GRAY, " в секунду")));
+        put(48, Items.of(Material.GOLD_NUGGET, Text.line(Text.GOLD, Text.coins(s.g.coins)), Text.line(Text.GRAY, "Шахта даёт ", Text.GOLD, Text.num(s.game().income(s.g)), Text.GRAY, " в секунду")));
         put(42, Items.of(Material.STRUCTURE_VOID, Text.of("Очистить волну", Text.WHITE)), c -> {
             s.wave.clear();
             ok();
@@ -159,7 +163,7 @@ public final class TroopsMenu extends Menu {
         int cost = s.game().price(s.g, s.wave), wait = s.g.sendAt - s.game().t;
         boolean fight = s.game().fighting(), can = fight && wait <= 0 && !s.wave.isEmpty() && s.g.coins >= cost;
         List<Component> lore = new ArrayList<>();
-        lore.add(Text.line(Text.GRAY, Text.plural(s.wave.size(), "моб", "моба", "мобов") + ", ", Text.GOLD, Text.num(cost) + " монет"));
+        lore.add(Text.line(Text.GRAY, Text.plural(s.wave.size(), "моб", "моба", "мобов") + ", ", Text.GOLD, Text.coins(cost)));
         lore.add(can ? Text.of("ЛКМ: в бой!", Text.GOOD) : !fight ? Text.of("Бой ещё не начался", Text.BAD) : s.wave.isEmpty() ? Text.of("Добавь мобов слева", Text.GRAY) : wait > 0 ? Text.of("Готово через " + (int) Math.ceil(wait / 20.0) + " с", Text.BAD) : Text.of("Не хватает монет", Text.BAD));
         for (int i = 51; i <= 53; i++) put(i, Items.of(i == 53 ? Material.SPAWNER : can ? Material.LIME_STAINED_GLASS_PANE : Material.RED_STAINED_GLASS_PANE, 1, i == 53 && can, Text.bold("Отправить волну", can ? Text.GOOD : Text.GRAY), lore), c -> {
             if (s.say(s.game().send(s.g, s.wave))) p.playSound(p, Sound.EVENT_RAID_HORN, 1f, 1.2f);

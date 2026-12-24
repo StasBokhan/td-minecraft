@@ -41,7 +41,7 @@ public final class TowerMenu extends Menu {
             lore.add(Component.empty());
             lore.add(can ? Text.of("ЛКМ: улучшить", Text.GOOD) : Text.of("Не хватает " + Text.num(Math.ceil(n.lv().cost - s.g.coins)) + " монет", Text.BAD));
             String name = (n.path() > 0 ? w.kind.pathTitle[n.path() - 1] + " " : "Уровень ") + Text.roman(w.lv + 1);
-            put(fork ? 12 + i * 2 : 13, Items.of(i == 0 ? Material.EMERALD : Material.AMETHYST_SHARD, w.lv + 1, can, Text.line(Text.WHITE, name + "  ", Text.GOLD, Text.num(n.lv().cost) + " монет"), lore), c -> {
+            put(fork ? 12 + i * 2 : 13, Items.of(i == 0 ? Material.EMERALD : Material.AMETHYST_SHARD, w.lv + 1, can, Text.line(Text.WHITE, name + "  ", Text.GOLD, Text.coins(n.lv().cost)), lore), c -> {
                 if (!s.say(s.game().upgrade(s.g, w.id, n.path()))) return;
                 if (n.path() > 0) s.lastPath = n.path();
                 ok();

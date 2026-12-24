@@ -151,8 +151,8 @@ public final class GuideMenu extends Menu {
         int sum = 0;
         for (int i = 1; i <= lv; i++) sum += tower.at(i, path).cost;
         List<Component> l = new ArrayList<>(BuildMenu.stats(c));
-        if (lv > 1) l.add(Text.line(Text.GRAY, "Всего на башню уйдёт ", Text.GOLD, Text.num(sum) + " монет"));
-        put(slot, Items.of(BuildMenu.icon(tower), lv, false, Text.line(Text.WHITE, tower.title + " ", Text.SKY, Text.roman(lv), Text.GOLD, "  " + Text.num(c.cost) + " монет"), l));
+        if (lv > 1) l.add(Text.line(Text.GRAY, "Всего на башню уйдёт ", Text.GOLD, Text.coins(sum)));
+        put(slot, Items.of(BuildMenu.icon(tower), lv, false, Text.line(Text.WHITE, tower.title + " ", Text.SKY, Text.roman(lv), Text.GOLD, "  " + Text.coins(c.cost)), l));
     }
 
     // ---------- войска ----------
@@ -172,7 +172,7 @@ public final class GuideMenu extends Menu {
             int i = lv - 1;
             List<Component> l = new ArrayList<>();
             l.add(mob.exp[i] == 0 ? Text.of("Открыт с самого начала", Text.EXP) : Text.line(Text.GRAY, lv == 1 ? "Открыть " : "Поднять ", Text.EXP, Text.num(mob.exp[i]) + " опыта"));
-            l.add(Text.line(Text.GRAY, "Отправка ", Text.GOLD, Text.num(mob.cost[i]) + " монет", Text.GRAY, ", " + Rules.WAVE + " штук ", Text.GOLD, Text.num(mob.cost[i] * Rules.WAVE)));
+            l.add(Text.line(Text.GRAY, "Отправка ", Text.GOLD, Text.coins(mob.cost[i]), Text.GRAY, ", " + Rules.WAVE + " штук ", Text.GOLD, Text.num(mob.cost[i] * Rules.WAVE)));
             l.add(Text.line(Text.GRAY, "Здоровье ", Text.WHITE, Text.num(mob.hp[i]), Text.GRAY, "  Скорость ", Text.WHITE, Text.dec(mob.speed[i])));
             l.add(Text.line(Text.GRAY, "Урон замку ", Text.WHITE, Text.dec(mob.dmg[i]), Text.GRAY, " в секунду"));
             l.add(Text.line(Text.GRAY, "Погибнет: тебе ", Text.EXP, "+" + Text.num(mob.xp[i] * o.pricing.mul) + " опыта", Text.GRAY, ", врагу ", Text.GOLD, "+" + Text.num(Rules.killCoins(mob, lv) * o.pricing.mul)));
@@ -181,7 +181,7 @@ public final class GuideMenu extends Menu {
             if (not != null) l.addAll(Items.wrap(not, Text.GRAY));
             boolean mine = s != null && s.g.level(mob) == lv;
             if (mine) l.add(Text.of("Сейчас у тебя этот уровень", Text.GOLD));
-            put(37 + i, Items.of(TroopsMenu.egg(mob, lv), lv, mine, Text.line(Text.WHITE, mob.title + " ", Text.SKY, Text.roman(lv), Text.GOLD, "  " + Text.num(mob.cost[i]) + " монет"), l));
+            put(37 + i, Items.of(TroopsMenu.egg(mob, lv), lv, mine, Text.line(Text.WHITE, mob.title + " ", Text.SKY, Text.roman(lv), Text.GOLD, "  " + Text.coins(mob.cost[i])), l));
         }
         card(43, Material.TARGET, "Чем его бить", best(mob));
     }
@@ -193,7 +193,7 @@ public final class GuideMenu extends Menu {
             List<Component> l = new ArrayList<>(Items.wrap(k.text, Text.GRAY));
             l.add(Text.line(Text.GRAY, "Кидать на ", Text.WHITE, k.defence ? "свою дорогу" : "дорогу врага"));
             l.add(Text.line(Text.GRAY, "Действует ", Text.WHITE, Text.dec(k.lasts) + " с", Text.GRAY, " на ", Text.WHITE, Text.dec(k.length) + " блоков", Text.GRAY, " дороги"));
-            l.add(Text.line(Text.GRAY, "Рецепт ", Text.EXP, Text.num(k.exp) + " опыта", Text.GRAY, ", бросок ", Text.GOLD, Text.num(k.cost) + " монет"));
+            l.add(Text.line(Text.GRAY, "Рецепт ", Text.EXP, Text.num(k.exp) + " опыта", Text.GRAY, ", бросок ", Text.GOLD, Text.coins(k.cost)));
             if (s != null && s.g.has(k)) l.add(Text.of("Рецепт уже открыт", Text.GOLD));
             int i = k.ordinal();
             put(i < 4 ? 11 + i : 25 + i, Items.of(BazaarMenu.icon(k), 1, false, Text.of("Зелье: " + k.title, Text.WHITE), l));
