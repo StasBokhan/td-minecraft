@@ -23,6 +23,18 @@ function Save-File([string]$url, [string]$to) {
     Move-Item -LiteralPath "$to.part" -Destination $to -Force
 }
 
+# Пробует ссылки по очереди: если один сайт не отдаёт файл, берём его с другого
+function Save-Any([string[]]$urls, [string]$to) {
+    foreach ($url in $urls) {
+        try { Save-File $url $to; return }
+        catch {
+            $fail = $_
+            Say "$(([uri]$url).Host) не отдаёт файл ($($_.Exception.Message)), пробую дальше..." 'DarkYellow'
+        }
+    }
+    throw $fail
+}
+
 function Test-Java([string]$exe) {
     if (-not (Test-Path -LiteralPath $exe)) { return $false }
     $ErrorActionPreference = 'SilentlyContinue'
@@ -43,7 +55,12 @@ try {
         if ($have -and (Test-Java $have.Source)) { $java = $have.Source }
         else {
             Say 'Скачиваю Java 25, это около 50 МБ и только один раз...'
-            Save-File 'https://api.adoptium.net/v3/binary/latest/25/ga/windows/x64/jre/hotspot/normal/eclipse' 'java.zip'
+            $github = 'https://github.com/adoptium/temurin25-binaries/releases/download'
+            Save-Any @(
+                'https://api.adoptium.net/v3/binary/latest/25/ga/windows/x64/jre/hotspot/normal/eclipse'
+                "$github/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip"
+                "$github/jdk-25.0.3%2B9/OpenJDK25U-jre_x64_windows_hotspot_25.0.3_9.zip"
+            ) 'java.zip'
             foreach ($d in $javaHome, "$javaHome.tmp") { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } }
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $PSScriptRoot 'java.zip'), "$javaHome.tmp")
