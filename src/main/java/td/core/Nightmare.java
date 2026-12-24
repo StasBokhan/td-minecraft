@@ -34,7 +34,7 @@ final class Nightmare {
     /** Сколько секунд копим на обычный удар и на решающий. */
     private static final double SOON = 50, LONG = 170;
     /** Раз в сколько секунд ищет удар, сколько замыслов проигрывает и для скольких считает ответ врага. */
-    private static final int EVERY = 20, TRY = 16, CHECK = 10;
+    private static final int EVERY = 12, TRY = 40, CHECK = 20;
     /** Растим того, на кого опыта хватит за столько секунд, а силу мерим волной на доход за столько. */
     private static final double[] FAR = {250, 600, 1e6};
     private static final double SUM = 100;
