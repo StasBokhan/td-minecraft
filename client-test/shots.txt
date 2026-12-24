@@ -227,8 +227,16 @@ attack
 ms 300
 shot skill_gatling
 cmd td expect charge 0
-ms 5500
-cmd td expect damage 1 9999
+ms 700
+cmd td near 7 4 CREEPER
+ms 500
+shot skill_gatling2
+ms 500
+cmd td near 7 4 CREEPER
+ms 1200
+cmd td near 7 4 CREEPER
+ms 2500
+cmd td expect damage 20 9999
 cmd td near 8 4 CREEPER
 cmd td skill BAZOOKA
 ms 300
@@ -256,6 +264,12 @@ attack
 shot skill_sniper
 cmd td expect charge 0
 cmd td expect damage 1 9999
+
+# --- итог волны: у врага Маги в начале дороги, моя волна гибнет там быстро ---
+cmd td build MAGE 1 4 1 1
+cmd td build MAGE 2 4 1 1
+cmd td build MAGE 4 4 1 1
+cmd td send ZOMBIE 6 1 1
 
 # --- башни в бою: первый остров и начало второго ---
 cmd td build ARCHER 0 4 1
@@ -299,7 +313,6 @@ ms 1200
 f1
 shot fight_cherry
 f1
-# волны, посланные в начале, уже погибли: видно, сколько опыта они дали
 cmd td expect waveexp 1 999999
 
 # --- сдаться и вернуться на площадку ---
