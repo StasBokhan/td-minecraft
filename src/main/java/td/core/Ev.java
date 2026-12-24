@@ -16,7 +16,9 @@ public final class Ev {
         /** Молния башни, молния зелья, лучи и разряд Пиявки, выстрел стража. */
         ZAP, SKY, BEAM, RAY, GUARD,
         /** Удар мечом, способность оружия, отправленная волна кончилась. */
-        SLASH, SKILL, DONE
+        SLASH, SKILL, DONE,
+        /** Ведьма бросила зелье раненому (он в units), игрок сбил её ударом. */
+        BREW, HUSH
     }
 
     public final Type type;

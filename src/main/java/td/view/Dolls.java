@@ -35,7 +35,7 @@ public final class Dolls {
         LivingEntity body;
         double lift;
         int bar = -1, flash = -99;
-        boolean foot, fire, cold;
+        boolean foot, fire, cold, empty;
 
         Doll(Game.Unit u, int team) {
             this.u = u;
@@ -62,7 +62,7 @@ public final class Dolls {
             body = (LivingEntity) made.get(made.size() - 1);
             lift = Costume.lift(u);
             bar = -1;
-            fire = cold = false;
+            fire = cold = empty = false;
             for (Entity e : made) all.add(e);
             if (a.map.id.equals("newyear")) cap(body);
         }
@@ -109,6 +109,10 @@ public final class Dolls {
                 cold = c;
                 body.setFreezeTicks(c ? body.getMaxFreezeTicks() + 20 : 0);
             }
+            if (u.hush > game.t != empty) { // сбитая ведьма роняет склянку
+                empty = !empty;
+                body.getEquipment().setItemInMainHand(empty ? null : new ItemStack(Material.SPLASH_POTION));
+            }
             if (u.hit == game.t && game.t - flash >= 9) {
                 flash = game.t;
                 body.playHurtAnimation(0);
@@ -117,6 +121,7 @@ public final class Dolls {
             if ((game.t + tag) % 8 == 0) {
                 Location l = base.getLocation();
                 double h = body.getHeight() + (base == body ? 0 : base.getHeight() * 0.6);
+                if (u.hush > game.t) a.world.spawnParticle(Particle.LARGE_SMOKE, l.clone().add(0, h + 0.1, 0), 3, 0.15, 0.1, 0.15, 0.01);
                 if (u.stun > game.t) a.world.spawnParticle(Particle.CRIT, l.clone().add(0, h + 0.2, 0), 4, 0.3, 0.05, 0.3, 0.02);
                 if (u.poison > game.t) a.world.spawnParticle(Particle.ENTITY_EFFECT, l.clone().add(0, h * 0.6, 0), 2, 0.3, 0.3, 0.3, 1, Color.fromRGB(0x6FBF2E));
                 if (c) a.world.spawnParticle(Particle.SNOWFLAKE, l.clone().add(0, h * 0.4, 0), 2, 0.3, 0.3, 0.3, 0.01);
@@ -207,7 +212,7 @@ public final class Dolls {
         Sound s = CRY.get(u.kind);
         if (s != null) a.world.playSound(l, s, SoundCategory.HOSTILE, u.boss() ? 4 : 0.7f, 0.9f + (u.id % 5) * 0.05f);
         if (u.kind == Mob.SLIME && u.gen < u.lv) { // слизень лопается, а не падает
-            a.world.spawnParticle(u.lv >= 4 ? Particle.FLAME : Particle.ITEM_SLIME, l.add(0, 0.5, 0), 14, 0.5, 0.3, 0.5, 0.05);
+            a.world.spawnParticle(u.lv >= 3 ? Particle.FLAME : Particle.ITEM_SLIME, l.add(0, 0.5, 0), 14, 0.5, 0.3, 0.5, 0.05);
             d.remove();
             return;
         }
@@ -296,11 +301,14 @@ public final class Dolls {
                 }
                 case BLAZE:
                     return List.of(put(w, l, Blaze.class));
-                case WITCH:
-                    return List.of(put(w, l, Witch.class));
+                case WITCH: {
+                    Witch s = put(w, l, Witch.class);
+                    s.getEquipment().setItemInMainHand(new ItemStack(Material.SPLASH_POTION));
+                    return List.of(s);
+                }
                 case SLIME: {
                     int size = Math.max(1, (int) Math.round(4.6 * Math.pow(0.7, u.gen)));
-                    AbstractCubeMob s = lv < 4 ? put(w, l, Slime.class) : put(w, l, MagmaCube.class);
+                    AbstractCubeMob s = lv < 3 ? put(w, l, Slime.class) : put(w, l, MagmaCube.class);
                     s.setSize(size);
                     return List.of(s);
                 }

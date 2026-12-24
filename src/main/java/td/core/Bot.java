@@ -24,12 +24,23 @@ public final class Bot {
         new Level("Лёгкий", "Думает медленно и реже шлёт войска", 5, 0.55, 0.45, 0.6, 320, 0.55, 28),
         new Level("Средний", "Растит шахту, готовит раши, следит за твоей армией", 2.5, 1, 0.6, 0.3, 210, 0.45, 5),
         new Level("Сложный", "Ищет дыру в твоей обороне и бьёт туда", 1, 1.45, 0.75, 0, 110, 0.35, 0),
-        new Level("Кошмар", "Проигрывает каждую атаку в уме и бьёт, только когда уверен. Денег лишних не получает", 0.5, 1, 0.95, 0, 60, 0.3, 0),
+        new Level("Кошмар", "Ищет, против какого моба ты слабее, растит его и бьёт всей командой сразу. Денег лишних не получает", 0.5, 1, 0.95, 0, 60, 0.3, 0),
     };
 
-    private static final String[] SKELETON_PLAN = {"SPIDER1", "gm1", "gm2", "SKELETON1", "p:SPEED", "SKELETON4", "gm3", "p:INFERNO", "gm4", "BLAZE2", "WITCH2", "BLAZE4", "gm5", "p:HEAL", "WITCH4", "SLIME3", "p:METEOR", "SLIME5", "BLAZE5", "SKELETON5", "GIANT2", "CREEPER1", "GIANT4", "CREEPER5", "GIANT5"};
-    private static final String[] BLAZE_PLAN = {"SPIDER1", "gm1", "gm2", "SKELETON1", "gm3", "BLAZE2", "p:SPEED", "p:INFERNO", "gm4", "BLAZE4", "WITCH3", "gm5", "SKELETON4", "p:HEAL", "SLIME3", "p:METEOR", "SLIME5", "BLAZE5", "WITCH5", "GIANT2", "SKELETON5", "GIANT5"};
-    private static final String[] PIGMAN_PLAN = {"SPIDER1", "gm1", "PIGMAN1", "gm2", "PIGMAN3", "p:SPEED", "gm3", "p:INFERNO", "SKELETON1", "gm4", "SKELETON4", "BLAZE3", "WITCH3", "gm5", "p:HEAL", "SLIME4", "p:METEOR", "BLAZE5", "SLIME5", "GIANT2", "WITCH5", "SKELETON5", "GIANT5"};
+    /** Чем кончаются все планы: к концу матча открыто почти всё. */
+    private static final String LATE = " gm5 p:HEAL SLIME3 p:METEOR SLIME5 BLAZE5 SKELETON5 GIANT2 CREEPER5 GIANT5";
+    /** На что копить опыт. Каждый план ставит на своего моба, поэтому и матчи разные. Кого надо открыть по пути, бот откроет сам. */
+    private static final String[][] PLANS = {
+        plan("SPIDER1 gm1 gm2 SKELETON1 p:SPEED SKELETON4 gm3 p:INFERNO gm4 BLAZE2 WITCH2 BLAZE4"),
+        plan("SPIDER1 gm1 gm2 SKELETON1 gm3 BLAZE2 p:SPEED p:INFERNO gm4 BLAZE4 WITCH3 SKELETON4"),
+        plan("SPIDER1 gm1 PIGMAN1 gm2 PIGMAN3 p:SPEED PIGMAN4 gm3 p:INFERNO gm4 BLAZE3 WITCH2 PIGMAN5"),
+        plan("SPIDER1 gm1 gm2 SKELETON1 gm3 CREEPER3 p:SPEED WITCH1 CREEPER4 gm4 p:INFERNO BLAZE3 CREEPER5"),
+        plan("SPIDER1 gm1 gm2 SKELETON1 gm3 SILVERFISH3 p:SPEED SILVERFISH4 gm4 p:INFERNO BLAZE4 WITCH2 CREEPER4"),
+    };
+
+    private static String[] plan(String s) {
+        return (s + LATE).split(" ");
+    }
 
     /** Во столько раз башни на деле бьют сильнее расчёта: подобрано прогоном матчей. */
     static final double FACT = 1.1;
@@ -47,9 +58,7 @@ public final class Bot {
     private double need, save, hp = Rules.CASTLE;
 
     private Bot(Game S) {
-        double r = S.rnd();
-        boolean quick = S.o.pricing == Rules.Pricing.QUICK;
-        plan = quick && r < 0.5 ? PIGMAN_PLAN : r < 0.4 ? SKELETON_PLAN : r < 0.8 ? BLAZE_PLAN : PIGMAN_PLAN;
+        plan = PLANS[(int) (S.rnd() * PLANS.length)];
         rushAt = Rules.ticks(150 + 60 * S.rnd());
     }
 
@@ -83,7 +92,7 @@ public final class Bot {
     // ---------- оценка обороны ----------
 
     static double health(Mob k, int lv) {
-        return k.hp[lv - 1] * (k.mount > 0 && lv >= 2 ? 1.5 : 1) * (k.split ? 1 + lv * 0.65 : 1) * (k.regen > 0 && lv >= k.regen ? 1.25 : 1);
+        return k.hp[lv - 1] * (k.mount > 0 && lv >= 2 ? 1 + Rules.SECOND_LIFE : 1) * (k.split ? 1 + lv * 0.65 : 1) * (k.regen > 0 && lv >= k.regen ? 1.25 : 1);
     }
 
     private static double crowd(double a, double n) {
@@ -423,11 +432,9 @@ public final class Bot {
                 goal++;
                 continue;
             }
-            double c = 0;
-            for (int l = p.level(k); l < to; l++) c += k.exp[l];
-            if (p.exp < c) return; // копим сразу на весь скачок, как советуют гайды
-            while (p.level(k) < to) S.unlock(p, k);
-            if ((k == SKELETON || k == BLAZE || k == PIGMAN || k == SLIME) && to > 1) rushAt = Math.min(rushAt, S.t);
+            if (p.exp < Game.course(p, k, to)) return; // копим сразу на весь скачок, как советуют гайды
+            S.learn(p, k, to);
+            if (to > 1 && k != WITCH) rushAt = Math.min(rushAt, S.t);
         }
     }
 
@@ -456,7 +463,7 @@ public final class Bot {
         double keep = save > 0 ? Math.min(save, p.coins * (need > 0.4 ? 1 : 0.6)) : 0;
         double bud = (p.coins - keep) * (need > 0.4 ? D.farm * 0.8 : 0.95);
         List<Mob> pool = new ArrayList<>();
-        for (Mob k : new Mob[] {ZOMBIE, SPIDER, SKELETON, PIGMAN, BLAZE, SLIME}) if (p.level(k) > 0 && !(k == PIGMAN && p.level(SKELETON) > 0)) pool.add(k);
+        for (Mob k : new Mob[] {ZOMBIE, SPIDER, PIGMAN, SKELETON, CREEPER, SILVERFISH, BLAZE, SLIME}) if (p.level(k) > 0) pool.add(k);
         List<Mob> cheap = new ArrayList<>(pool);
         cheap.sort(Comparator.comparingDouble(k -> price(p, k) / (double) k.xp[p.level(k) - 1]));
         Mob base = p.level(SPIDER) == 0 ? pool.get(0) : cheap.get(0);
@@ -484,9 +491,9 @@ public final class Bot {
         int et = 1 - p.team;
         Lane Ln = new Lane(S, et);
         List<Plan> opts = new ArrayList<>();
-        for (Mob k : new Mob[] {PIGMAN, SKELETON, BLAZE, SLIME, SPIDER, GIANT}) {
+        for (Mob k : new Mob[] {PIGMAN, SKELETON, CREEPER, SILVERFISH, BLAZE, SLIME, SPIDER, GIANT}) {
             int lv = p.level(k);
-            if (lv == 0 || k == SPIDER && lv < 4 || k == PIGMAN && S.t - S.t0 > Rules.ticks(700) || k == SKELETON && lv < 3 && p.level(BLAZE) > 0) continue;
+            if (lv == 0 || k == SPIDER && lv < 4 || lv < 3 && k != GIANT && k != SLIME && S.t - S.t0 > Rules.ticks(700)) continue;
             double c = price(p, k), inc = Math.max(5, S.income(p));
             int n = k == GIANT ? 3 : k == SLIME ? 12 : 24, w = Math.min(n, 12); // волны идут одна за другой, поэтому считаем одну
             double dmg = total(Ln.density(S, et, k, lv, w), Ln.timing(k, lv)) * FACT, H = w * health(k, lv), cost = n * c;
@@ -567,7 +574,7 @@ public final class Bot {
         boolean giant = false;
         for (Game.Unit m : S.teams[1 - p.team].mobs) {
             if (m.owner != p.id || m.lv <= 1 || m.s <= L * 0.3 || m.s >= L * 0.9) continue;
-            if (m.kind != SKELETON && m.kind != BLAZE && m.kind != PIGMAN && m.kind != SLIME && m.kind != GIANT) continue;
+            if (m.kind == ZOMBIE || m.kind == SPIDER || m.kind == WITCH) continue;
             mine.add(m);
             giant |= m.kind == GIANT;
         }

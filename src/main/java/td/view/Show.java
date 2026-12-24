@@ -21,6 +21,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import td.core.Ev;
 import td.core.Game;
+import td.core.Mob;
 import td.core.Potion;
 
 /** Весь показ одного матча: читает состояние и события правил и рисует их в мире. */
@@ -100,7 +101,10 @@ public final class Show {
                 Location l = a.road(e.team, a.track.length + 0.6, (Math.random() - 0.5) * 3, 1 + Math.random() * 1.5);
                 a.world.spawnParticle(Particle.BLOCK, l, 8, 0.3, 0.3, 0.3, Fx.data("dark_oak_planks"));
                 a.world.spawnParticle(Particle.DAMAGE_INDICATOR, l, 1, 0.2, 0.2, 0.2, 0.05);
-                fx.sound(l, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, e.damage > 5 ? 1 : 0.35, e.damage > 5 ? 0.6 : 0.9 + Math.random() * 0.2);
+                if (e.unit.kind == Mob.CREEPER) {
+                    a.world.spawnParticle(Particle.EXPLOSION, l, 1, 0, 0, 0, 0);
+                    fx.sound(l, Sound.ENTITY_GENERIC_EXPLODE, 0.35, 1.3);
+                } else fx.sound(l, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, e.damage > 5 ? 1 : 0.35, e.damage > 5 ? 0.6 : 0.9 + Math.random() * 0.2);
             }
             case SKY -> a.world.strikeLightningEffect(a.road(e.team, e.s, e.side, 0));
             case POTION -> splash(e.cloud, e.team);
@@ -116,9 +120,31 @@ public final class Show {
                 fx.sound(l, e.flag ? Sound.ENTITY_PLAYER_ATTACK_CRIT : Sound.ENTITY_PLAYER_ATTACK_STRONG, 0.6, 1);
             }
             case SKILL -> skill(e);
+            case BREW -> brew(e);
+            case HUSH -> {
+                Location l = dolls.at(e.unit, 1.15);
+                fx.popup(l, Text.of("сбита", Text.BAD));
+                fx.sound(l, Sound.ENTITY_WITCH_HURT, 0.8, 1);
+            }
             case DONE -> { }
             default -> towers.handle(e);
         }
+    }
+
+    /** Ведьма бросает склянку в раненого: видно, кого она лечит и на сколько. */
+    private void brew(Ev e) {
+        Game.Unit m = e.units.get(0);
+        Location from = dolls.at(e.unit, 0.85);
+        int fly = 7;
+        fx.rocket(from, dolls.at(m, 0.6), fly, 0.5, Material.SPLASH_POTION, 0.6, Particle.WITCH);
+        fx.sound(from, Sound.ENTITY_WITCH_THROW, 0.6, 1);
+        fx.later(fly, () -> {
+            if (m.dead) return;
+            Location l = dolls.at(m, 0.8);
+            a.world.spawnParticle(Particle.HEART, l, 3, 0.35, 0.25, 0.35, 0);
+            fx.popup(dolls.at(m, 1.1), Text.of("+" + Text.num(e.damage), Text.GOOD));
+            fx.sound(l, Sound.ENTITY_SPLASH_POTION_BREAK, 0.35, 1.3);
+        });
     }
 
     // ---------- способности меча и лука ----------

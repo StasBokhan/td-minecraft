@@ -3,6 +3,7 @@ package td.play;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -117,6 +118,10 @@ public final class Commands implements BasicCommand {
                 m.show.resync();
                 return null;
             }
+            case "wound" -> { // wound 0.3: у мобов на своей дороге остаётся такая доля здоровья
+                for (Game.Unit u : g.teams[team].mobs) u.hp = u.max * Double.parseDouble(a[1]);
+                return null;
+            }
             case "near" -> { // near 3 0.5 CREEPER: встать сбоку от середины волны на своей дороге и смотреть на неё
                 List<Game.Unit> q = g.teams[team].mobs.stream().filter(z -> a.length < 4 || z.kind.name().equalsIgnoreCase(a[3])).toList();
                 if (q.isEmpty()) return "На дороге пусто";
@@ -155,7 +160,7 @@ public final class Commands implements BasicCommand {
                 Game.Gamer q = g.players.stream().filter(z -> z.team != t).findFirst().orElseThrow();
                 q.coins += 1e6;
                 q.exp += 1e6;
-                while (q.level(k) < lv) g.unlock(q, k);
+                g.learn(q, k, lv);
                 q.sendAt = 0;
                 Game.Deny no = g.send(q, new ArrayList<>(Collections.nCopies(n, k)));
                 return no == null ? null : no.text;
@@ -192,6 +197,8 @@ public final class Commands implements BasicCommand {
             case "foe" -> m.game.teams[1 - s.g.team].towers.size() + m.game.players.stream().filter(q -> q.team != s.g.team).mapToInt(q -> q.mine + q.sent).sum(); // чем занят соперник
             case "levels" -> m.game.teams[s.g.team].towers.stream().mapToInt(w -> w.lv).sum();
             case "lane" -> m.game.teams[s.g.team].mobs.size();
+            case "opened" -> Arrays.stream(Mob.SENDABLE).filter(k -> s.g.level(k) > 0).count();
+            case "hushed" -> m.game.teams[s.g.team].mobs.stream().filter(u -> u.hush > m.game.t).count(); // сбитые ведьмы
             case "clouds" -> m.game.teams[s.g.team].clouds.size();
             case "sent" -> s.g.sent;
             case "auto" -> s.auto ? 1 : 0;
@@ -218,7 +225,7 @@ public final class Commands implements BasicCommand {
     public Collection<String> suggest(CommandSourceStack from, String[] a) {
         if (a.length > 1) return List.of();
         List<String> l = new ArrayList<>(List.of("guide"));
-        if (from.getSender().hasPermission("td.admin")) l.addAll(List.of("start", "stop", "duel", "map", "level", "money", "skip", "ready", "build", "send", "potion", "skill", "near", "clear"));
+        if (from.getSender().hasPermission("td.admin")) l.addAll(List.of("start", "stop", "duel", "map", "level", "money", "skip", "ready", "build", "send", "potion", "skill", "near", "wound", "clear"));
         if (a.length == 1) l.removeIf(s -> !s.startsWith(a[0]));
         return l;
     }

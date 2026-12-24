@@ -24,6 +24,8 @@ public final class Track {
     public final double length;
     public final int n;
     public final float[] px, py;
+    /** Линия огня для клетки, радиуса и набора соседних башен: считается один раз. */
+    final Map<Long, byte[]> sight = new ConcurrentHashMap<>();
     private final Map<Long, byte[]> reach = new ConcurrentHashMap<>();
 
     /** Дорога проходит через все точки points, повороты между ними сглаживаются. */

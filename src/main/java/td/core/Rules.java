@@ -49,12 +49,13 @@ public final class Rules {
     /** Стражи замка: урон, период, на скольких последних блоках дороги достают. */
     public static final double GUARD_DMG = 5, GUARD_PERIOD = 0.5, GUARD_RANGE = 14;
     /** Самолечение, доля здоровья в секунду. */
-    public static final double REGEN_CREEPER = 0.015, REGEN_GIANT = 0.004, REGEN_BOSS = 0.001;
-    /** Ведьма: сколько лечит в секунду, на каком расстоянии, сколько ведьм складывается. */
-    public static final double WITCH_HEAL = 0.02, WITCH_RANGE = 5;
-    public static final int WITCH_MAX = 3;
+    public static final double REGEN_CREEPER = 0.006, REGEN_GIANT = 0.004, REGEN_BOSS = 0.001;
+    /** Ведьма: сколько здоровья возвращает одно её зелье, по уровням. */
+    public static final double[] WITCH_HEAL = {15, 24, 38, 60, 95};
+    /** Раз в сколько секунд она бросает, на каком расстоянии достаёт и сколько не бросает после удара игрока. */
+    public static final double WITCH_EVERY = 3, WITCH_RANGE = 5, WITCH_HUSH = 4;
     /** Здоровье скелета после потери скакуна. */
-    public static final double SECOND_LIFE = 0.5;
+    public static final double SECOND_LIFE = 0.4;
     /** Доля здоровья каждой половинки слизня и во сколько раз слабее она бьёт замок. */
     public static final double SPLIT = 0.5, SPLIT_HIT = 0.6;
     /** Гигант зовёт зомби раз в столько секунд. */
@@ -65,7 +66,7 @@ public final class Rules {
     public static final int[] MINE_CAP = {6, 10};
     /** Возврат монет при продаже башни. */
     public static final double SELL = 0.5;
-    /** Зелья: множители скорости и лечение в секунду. */
+    /** Зелья: множители скорости и лечение, доля здоровья. */
     public static final double FREEZE_SPEED = 0.3, POTION_SPEED = 1.7, POTION_HEAL = 0.05;
     /** Тиков между мобами одной волны. */
     public static final int SPAWN_GAP = 6;
