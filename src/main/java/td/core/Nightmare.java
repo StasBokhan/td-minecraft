@@ -6,7 +6,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -152,6 +151,11 @@ final class Nightmare {
         }
     }
 
+    /** С какого уровня моб страшен обороне: ради слабых копить опыт не стоит. */
+    private static int strong(Mob k) {
+        return k == GIANT ? 1 : k == BLAZE || k == SLIME ? 3 : 4;
+    }
+
     /** Для каждого моба берёт самый высокий уровень, до которого близко, и меряет, во что он обойдётся врагу. */
     private void choose() {
         List<Step> list = new ArrayList<>();
@@ -160,7 +164,7 @@ final class Nightmare {
             for (Mob k : KINDS) {
                 int l = p.level(k), to = l;
                 while (to < 5 && Game.course(p, k, to + 1) <= p.exp + rate * far) to++;
-                if (to == l || to < (k == GIANT ? 1 : k == BLAZE || k == SLIME ? 3 : 4)) continue; // слабые уровни обороне не страшны
+                if (to == l || to < strong(k)) continue;
                 int n = (int) Math.min(k == GIANT ? 4 : 24, cash / k.cost[to - 1]);
                 if (n < 1) continue;
                 int[] lv = p.lv.clone();
@@ -537,6 +541,12 @@ final class Nightmare {
         return l;
     }
 
+    /** До какого уровня стоит дорастить моба ради удара: до сильного или никак. */
+    private int aim(Mob k) {
+        int l = top(k);
+        return l < strong(k) ? p.level(k) : l;
+    }
+
     private double study(int[] lv) {
         double c = 0;
         for (Mob k : Mob.SENDABLE) for (int l = p.level(k); l < lv[k.ordinal()]; l++) c += k.exp[l];
@@ -623,26 +633,25 @@ final class Nightmare {
         Map<Integer, Double> known = new LinkedHashMap<>();
         List<Idea> list = new ArrayList<>();
         for (Mob k : KINDS) {
-            int have = p.level(k), top = top(k);
-            for (int l : have == top ? new int[] {have} : new int[] {have, top}) if (l > 0) for (int rows : new int[] {1, 2, 4}) for (int wit : new int[] {0, 2}) list.add(new Idea(k, l, null, wit, rows, wait));
+            int have = p.level(k), aim = aim(k);
+            for (int l : aim > have ? new int[] {have, aim} : new int[] {have}) if (l > 0) for (int rows : new int[] {1, 2, 4}) for (int wit : new int[] {0, 2}) list.add(new Idea(k, l, null, wit, rows, wait));
         }
-        for (Mob[] z : PAIRS) if (p.level(z[1]) > 0 && top(z[0]) > 0) for (int rows : new int[] {1, 2, 4}) list.add(new Idea(z[0], top(z[0]), z[1], 0, rows, wait));
+        for (Mob[] z : PAIRS) {
+            int l = aim(z[0]);
+            if (p.level(z[1]) > 0 && l > 0) for (int rows : new int[] {1, 2, 4}) list.add(new Idea(z[0], l, z[1], 0, rows, wait));
+        }
         for (Idea q : list) {
             Raid r = raid(q, all);
             if (r == null) continue;
             double hp = 0, dealt = 0;
-            int size = 0;
-            for (Game.Volley v : r.volleys) {
-                Map<Mob, Integer> c = new EnumMap<>(Mob.class);
-                for (Mob k : v.waves().get(0)) c.merge(k, 1, Integer::sum);
-                for (Map.Entry<Mob, Integer> e : c.entrySet()) {
-                    Mob k = e.getKey();
-                    int l = v.lv()[k.ordinal()], n = e.getValue();
-                    double h = n * Bot.health(k, l), g = known.computeIfAbsent(k.ordinal() * 1000 + l * 100 + n, x -> margin(Ln, 1 - p.team, k, l, n, 0));
-                    hp += h;
-                    dealt += Math.min(g, 4) * h;
-                    size += n;
-                }
+            Map<Integer, Integer> crowd = new LinkedHashMap<>(); // кто идёт первой волной от всех сразу: вид и уровень
+            for (Game.Volley v : r.volleys) for (Mob k : v.waves().get(0)) crowd.merge(k.ordinal() * 10 + v.lv()[k.ordinal()], 1, Integer::sum);
+            for (Map.Entry<Integer, Integer> e : crowd.entrySet()) {
+                Mob k = Mob.values()[e.getKey() / 10];
+                int l = e.getKey() % 10, n = e.getValue();
+                double h = n * Bot.health(k, l), g = known.computeIfAbsent(e.getKey() * 100 + n, x -> margin(Ln, 1 - p.team, k, l, n, 0));
+                hp += h;
+                dealt += Math.min(g, 4) * h;
             }
             if (dealt / hp > 2.4) continue;
             out.add(new Guess(r, hp / (dealt + 0.15 * hp) / Math.pow(r.coins + r.exp * 2 + 300, 0.45)));
@@ -759,7 +768,7 @@ final class Nightmare {
         for (int i = 0; i < 25; i++) {
             Bot.Lane Ln = new Bot.Lane(d, team);
             boolean held = true;
-            for (Bot.Threat z : list) held &= margin(d, Ln, team, z.k, z.lv, Math.min(12, z.n), 40) > 1.5;
+            for (Bot.Threat z : list) held &= margin(d, Ln, team, z.k, z.lv, Math.min(Rules.WAVE * q.who.size(), z.n), 40) > 1.5;
             if (held) break;
             Bot.Offer a = pick(d, e, list, e.coins);
             if (a == null || a.lv().cost > e.coins || !apply(d, e, a)) break;
