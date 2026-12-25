@@ -1,0 +1,595 @@
+Downloading mojang_26.3.jar
+Applying patches
+Starting org.bukkit.craftbukkit.Main
+2026-12-25T01:05:22.559541406Z ServerMain WARN Advanced terminal features are not available in this environment
+[01:05:22 INFO]: [bootstrap] Running Java 25 (OpenJDK 64-Bit Server VM 25.0.5.1+2-LTS; Eclipse Adoptium Temurin-25.0.5.1+2) on Linux 7.0.0-1020-azure (amd64)
+[01:05:22 INFO]: [bootstrap] Loading Paper 26.3-278-ver/26.3@3ea487e (2026-12-23T17:38:36Z) for Minecraft 26.3
+[01:05:22 INFO]: [PluginInitializerManager] Initializing plugins...
+[01:05:23 INFO]: [PluginInitializerManager] Initialized 1 plugin
+[01:05:23 INFO]: [PluginInitializerManager] Paper plugins (1):
+ - TowerDefence (0.1.0)
+[01:05:26 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Initialising converters for DataConverter...
+[01:05:26 INFO]: [com.destroystokyo.paper.profile.PaperServicesDiscoveryService] Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[01:05:26 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Finished initialising converters for DataConverter in 394.2ms
+[01:05:27 INFO]: Found new data pack TowerDefence/maps, loading it automatically
+[01:05:27 INFO]: Found new data pack paper, loading it automatically
+[01:05:27 INFO]: No existing world data, creating new world
+[01:05:28 INFO]: Loaded 1866 advancements
+[01:05:28 INFO]: Starting minecraft server version 26.3
+[01:05:28 INFO]: Loading properties
+[01:05:28 INFO]: This server is running Paper version 26.3-278-ver/26.3@3ea487e (2026-12-23T17:38:36Z) (Implementing API version 26.3.build.278-stable)
+[01:05:28 INFO]: [spark] This server bundles the spark profiler. For more information please visit https://docs.papermc.io/paper/profiling
+[01:05:29 INFO]: Server Ping Player Sample Count: 12
+[01:05:29 INFO]: Using 4 threads for Netty based IO
+[01:05:29 INFO]: [MoonriseCommon] Paper is using 1 worker threads, 1 I/O threads
+[01:05:29 INFO]: [ca.spottedleaf.moonrise.common.util.FMA] FMA supported: true (CPU feature flag)
+[01:05:29 INFO]: Default game type: ADVENTURE
+[01:05:29 INFO]: Generating keypair
+[01:05:29 INFO]: Starting Minecraft server on *:25565
+[01:05:29 INFO]: Paper: Using libdeflate (Linux x86_64) compression from Velocity.
+[01:05:29 INFO]: Paper: Using OpenSSL 3.x.x (Linux x86_64) cipher from Velocity.
+[01:05:29 INFO]: [TowerDefence] Loading server plugin TowerDefence v0.1.0
+[01:05:29 WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[01:05:29 WARN]: The server will make no attempt to authenticate usernames. Beware.
+[01:05:29 WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[01:05:29 WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[01:05:29 INFO]: Preparing level "world"
+[01:05:29 INFO]: Selecting spawn point for level 'minecraft:overworld'...
+[01:05:30 INFO]: Selecting spawn point for level 'minecraft:the_nether'...
+[01:05:30 INFO]: Selecting spawn point for level 'minecraft:the_end'...
+[01:05:31 INFO]: Loading 0 persistent chunks for level 'minecraft:overworld'...
+[01:05:31 INFO]: Preparing spawn area: 100%
+[01:05:31 INFO]: Prepared spawn area in 1316 ms
+[01:05:31 INFO]: Loading 0 persistent chunks for level 'minecraft:the_nether'...
+[01:05:31 INFO]: Preparing spawn area: 100%
+[01:05:31 INFO]: Prepared spawn area in 520 ms
+[01:05:31 INFO]: Loading 0 persistent chunks for level 'minecraft:the_end'...
+[01:05:31 INFO]: Preparing spawn area: 100%
+[01:05:31 INFO]: Prepared spawn area in 143 ms
+[01:05:31 INFO]: Done preparing level "world" (1.527s)
+[01:05:31 INFO]: [TowerDefence] Enabling TowerDefence v0.1.0
+[01:05:32 INFO]: Loading 0 persistent chunks for level 'td:islands'...
+[01:05:32 INFO]: Prepared spawn area in 3 ms
+[01:05:33 INFO]: Loading 0 persistent chunks for level 'td:medieval'...
+[01:05:33 INFO]: Prepared spawn area in 3 ms
+[01:05:33 INFO]: Loading 0 persistent chunks for level 'td:cyber'...
+[01:05:33 INFO]: Preparing spawn area: 100%
+[01:05:33 INFO]: Prepared spawn area in 4 ms
+[01:05:34 INFO]: Loading 0 persistent chunks for level 'td:ocean'...
+[01:05:34 INFO]: Prepared spawn area in 0 ms
+[01:05:34 INFO]: Loading 0 persistent chunks for level 'td:newyear'...
+[01:05:34 INFO]: Prepared spawn area in 0 ms
+[01:05:34 INFO]: [TowerDefence] Карт построено: 5 за 3275 мс, башен проверено: 67
+[01:05:34 INFO]: [spark] Starting background profiler...
+[01:05:35 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[01:05:35 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[01:05:35 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[01:05:35 INFO]: Saving chunks for level 'ServerLevel[world]'/td:islands
+[01:05:35 INFO]: Saving chunks for level 'ServerLevel[world]'/td:medieval
+[01:05:35 INFO]: Saving chunks for level 'ServerLevel[world]'/td:cyber
+[01:05:35 INFO]: Saving chunks for level 'ServerLevel[world]'/td:ocean
+[01:05:35 INFO]: Saving chunks for level 'ServerLevel[world]'/td:newyear
+[01:05:35 INFO]: Running delayed init tasks
+[01:05:35 INFO]: Done (14.443s)! For help, type "help"
+[01:05:35 INFO]: *************************************************************************************
+[01:05:35 INFO]: This is the first time you're starting this server.
+[01:05:35 INFO]: It's recommended you read our 'Getting Started' documentation for guidance.
+[01:05:35 INFO]: View this and more helpful information here: https://docs.papermc.io/paper/next-steps
+[01:05:35 INFO]: *************************************************************************************
+[01:06:32 INFO]: UUID of player Player526 is b407f19b-cb0e-3acd-945a-df58aa7d7c7d
+[01:06:33 INFO]: System chat: Player526 joined the game
+[01:06:33 INFO]: Player526[/127.0.0.1:58978] logged in with entity id 1 at ([minecraft:overworld]8.5, -63.0, 8.5)
+[01:06:51 INFO]: Player526 issued server command: /td expect map 0
+[01:06:51 INFO]: Проверка прошла: map = 0
+[01:06:55 INFO]: Player526 issued server command: /td expect match 1
+[01:06:55 INFO]: Проверка прошла: match = 1
+[01:06:55 INFO]: Player526 issued server command: /td expect people 1
+[01:06:55 INFO]: Проверка прошла: people = 1
+[01:06:55 INFO]: Player526 issued server command: /td money
+[01:06:55 INFO]: Player526 issued server command: /tp @s 50.5 217 7.5 180 90
+[01:06:55 INFO]: System chat: [Player526: Teleported Player526 to 50.500000, 217.000000, 7.500000]
+[01:06:59 INFO]: Player526 issued server command: /td expect towers 1
+[01:06:59 INFO]: Проверка прошла: towers = 1
+[01:06:59 INFO]: Player526 issued server command: /td expect clear 1
+[01:06:59 INFO]: Проверка прошла: clear = 1
+[01:07:01 INFO]: Player526 issued server command: /td expect levels 2
+[01:07:01 INFO]: Проверка прошла: levels = 2
+[01:07:02 INFO]: Player526 issued server command: /tp @s 56.5 217 7.5 180 90
+[01:07:02 INFO]: System chat: [Player526: Teleported Player526 to 56.500000, 217.000000, 7.500000]
+[01:07:04 INFO]: Player526 issued server command: /td expect towers 2
+[01:07:04 INFO]: Проверка прошла: towers = 2
+[01:07:04 INFO]: Player526 issued server command: /td expect clear 1
+[01:07:04 INFO]: Проверка прошла: clear = 1
+[01:07:06 INFO]: Player526 issued server command: /td expect phase 1
+[01:07:06 INFO]: Проверка прошла: phase = 1
+[01:07:07 INFO]: Player526 issued server command: /td expect opened 1
+[01:07:07 INFO]: Проверка прошла: opened = 1
+[01:07:08 INFO]: Player526 issued server command: /td expect opened 1
+[01:07:08 INFO]: Проверка прошла: opened = 1
+[01:07:10 INFO]: Player526 issued server command: /td expect opened 2
+[01:07:10 INFO]: Проверка прошла: opened = 2
+[01:07:11 INFO]: Player526 issued server command: /td expect sent 4
+[01:07:11 INFO]: Проверка прошла: sent = 4
+[01:07:12 INFO]: Player526 issued server command: /td expect auto 1
+[01:07:12 INFO]: Проверка прошла: auto = 1
+[01:07:29 INFO]: Player526 issued server command: /td expect sent 8
+[01:07:29 INFO]: Проверка прошла: sent = 8
+[01:07:31 INFO]: Player526 issued server command: /td expect auto 0
+[01:07:31 INFO]: Проверка прошла: auto = 0
+[01:07:32 INFO]: Player526 issued server command: /tp @s 236 212 24 -115 21
+[01:07:32 INFO]: System chat: [Player526: Teleported Player526 to 236.500000, 212.000000, 24.500000]
+[01:07:35 INFO]: Player526 issued server command: /td send GIANT 1 1
+[01:07:37 INFO]: Player526 issued server command: /tp @s 17 204 14.5 90 -9
+[01:07:37 INFO]: System chat: [Player526: Teleported Player526 to 17.500000, 204.000000, 14.500000]
+[01:07:41 INFO]: Player526 issued server command: /td expect shots 1 999999
+[01:07:41 INFO]: Проверка прошла: shots = 986
+[01:07:41 INFO]: Player526 issued server command: /td near 3 0 GIANT
+[01:07:42 INFO]: Player526 issued server command: /td near 3 0 GIANT
+[01:07:43 INFO]: Player526 issued server command: /td near 3 0 GIANT
+[01:07:44 INFO]: Player526 issued server command: /td expect blade 2 3
+[01:07:44 INFO]: Проверка прошла: blade = 3
+[01:07:44 INFO]: Player526 issued server command: /td clear
+[01:07:44 INFO]: Player526 issued server command: /td send SKELETON 2 3
+[01:07:46 INFO]: Player526 issued server command: /td send WITCH 1 3
+[01:07:53 INFO]: Player526 issued server command: /td wound 0.3
+[01:07:53 INFO]: Player526 issued server command: /td near 5 1.5 WITCH
+[01:07:56 INFO]: Player526 issued server command: /td near 2.5 0 WITCH
+[01:07:57 INFO]: Player526 issued server command: /td near 2.5 0 WITCH
+[01:07:58 INFO]: Player526 issued server command: /td near 2.5 0 WITCH
+[01:07:58 INFO]: Player526 issued server command: /td expect hushed 1
+[01:07:58 INFO]: Проверка прошла: hushed = 1
+[01:07:59 INFO]: Player526 issued server command: /td clear
+[01:08:01 INFO]: Player526 issued server command: /td expect mine 1
+[01:08:01 INFO]: Проверка прошла: mine = 1
+[01:08:04 INFO]: Player526 issued server command: /td expect sword 1
+[01:08:04 INFO]: Проверка прошла: sword = 1
+[01:08:04 INFO]: Player526 issued server command: /td expect bow 1
+[01:08:04 INFO]: Проверка прошла: bow = 1
+[01:08:04 INFO]: Player526 issued server command: /tp @s 20 211 25 164 38
+[01:08:04 INFO]: System chat: [Player526: Teleported Player526 to 20.500000, 211.000000, 25.500000]
+[01:08:06 INFO]: Player526 issued server command: /td expect clouds 1
+[01:08:06 INFO]: Проверка прошла: clouds = 1
+[01:08:06 INFO]: Player526 issued server command: /td clear
+[01:08:06 INFO]: Player526 issued server command: /td send CREEPER 12 5
+[01:08:14 INFO]: Player526 issued server command: /td near 5 3.5 CREEPER
+[01:08:14 INFO]: Player526 issued server command: /td skill FROST
+[01:08:15 INFO]: Player526 issued server command: /td expect blade 0
+[01:08:15 INFO]: Проверка прошла: blade = 0
+[01:08:15 INFO]: Player526 issued server command: /td expect damage 1 9999
+[01:08:15 INFO]: Проверка прошла: damage = 168
+[01:08:18 INFO]: Player526 issued server command: /td near 5 3.5 CREEPER
+[01:08:18 INFO]: Player526 issued server command: /td skill FLAME
+[01:08:18 INFO]: Player526 issued server command: /td expect blade 0
+[01:08:18 INFO]: Проверка прошла: blade = 0
+[01:08:20 INFO]: Player526 issued server command: /td expect damage 1 9999
+[01:08:20 INFO]: Проверка прошла: damage = 197,4
+[01:08:20 INFO]: Player526 issued server command: /td near 5 3.5 CREEPER
+[01:08:20 INFO]: Player526 issued server command: /td skill QUAKE
+[01:08:21 INFO]: Player526 issued server command: /td expect blade 0
+[01:08:21 INFO]: Проверка прошла: blade = 0
+[01:08:21 INFO]: Player526 issued server command: /td expect damage 1 9999
+[01:08:21 INFO]: Проверка прошла: damage = 834,6
+[01:08:22 INFO]: Player526 issued server command: /td near 5 3.5 CREEPER
+[01:08:22 INFO]: Player526 issued server command: /td skill SPIKES
+[01:08:24 INFO]: Player526 issued server command: /td expect blade 0
+[01:08:24 INFO]: Проверка прошла: blade = 0
+[01:08:24 INFO]: Player526 issued server command: /td expect damage 1 9999
+[01:08:24 INFO]: Проверка прошла: damage = 498,6
+[01:08:28 INFO]: Player526 issued server command: /td near 7 4 CREEPER
+[01:08:28 INFO]: Player526 issued server command: /td skill GATLING
+[01:08:29 INFO]: Player526 issued server command: /td expect charge 0
+[01:08:29 INFO]: Проверка прошла: charge = 0
+[01:08:30 INFO]: Player526 issued server command: /td near 7 4 CREEPER
+[01:08:31 INFO]: Player526 issued server command: /td near 7 4 CREEPER
+[01:08:32 INFO]: Player526 issued server command: /td near 7 4 CREEPER
+[01:08:35 INFO]: Player526 issued server command: /td expect damage 20 9999
+[01:08:35 INFO]: Проверка прошла: damage = 95
+[01:08:35 INFO]: Player526 issued server command: /td near 8 4 CREEPER
+[01:08:35 INFO]: Player526 issued server command: /td skill BAZOOKA
+[01:08:36 INFO]: Player526 issued server command: /td expect charge 0
+[01:08:36 INFO]: Проверка прошла: charge = 0
+[01:08:37 INFO]: Player526 issued server command: /td expect damage 1 9999
+[01:08:37 INFO]: Проверка прошла: damage = 695,7
+[01:08:37 INFO]: Player526 issued server command: /td near 8 4 CREEPER
+[01:08:37 INFO]: Player526 issued server command: /td skill SHULKER
+[01:08:38 INFO]: Player526 issued server command: /td expect charge 0
+[01:08:38 INFO]: Проверка прошла: charge = 0
+[01:08:39 INFO]: Player526 issued server command: /td expect damage 1 9999
+[01:08:39 INFO]: Проверка прошла: damage = 200
+[01:08:39 INFO]: Player526 issued server command: /td near 8 4 CREEPER
+[01:08:39 INFO]: Player526 issued server command: /td skill SNIPER
+[01:08:40 INFO]: Player526 issued server command: /td expect charge 0
+[01:08:40 INFO]: Проверка прошла: charge = 0
+[01:08:40 INFO]: Player526 issued server command: /td expect damage 1 9999
+[01:08:40 INFO]: Проверка прошла: damage = 205
+[01:08:40 INFO]: Player526 issued server command: /td build MAGE 1 4 1 1
+[01:08:40 INFO]: Player526 issued server command: /td build MAGE 2 4 1 1
+[01:08:40 INFO]: Player526 issued server command: /td build MAGE 4 4 1 1
+[01:08:40 INFO]: Player526 issued server command: /td send ZOMBIE 6 1 1
+[01:08:40 INFO]: Player526 issued server command: /td build ARCHER 0 4 1
+[01:08:40 INFO]: Player526 issued server command: /td build MAGE 1 4
+[01:08:40 INFO]: Player526 issued server command: /td build ARTILLERY 2 4 1
+[01:08:40 INFO]: Player526 issued server command: /td build TURRET 3 3 1
+[01:08:40 INFO]: Player526 issued server command: /td build ARTILLERY 4 4 2
+[01:08:40 INFO]: Player526 issued server command: /td build ICE 5 3
+[01:08:40 INFO]: Player526 issued server command: /td build QUAKE 6 3
+[01:08:40 INFO]: Player526 issued server command: /td build LEECH 8 2
+[01:08:40 INFO]: Player526 issued server command: /td build POISON 10 3 2
+[01:08:40 INFO]: Player526 issued server command: /td build ZEUS 11 4 1
+[01:08:40 INFO]: Player526 issued server command: /td build SORCERER 12 4 2
+[01:08:40 INFO]: Player526 issued server command: /td build MAGE 13 4
+[01:08:40 INFO]: Player526 issued server command: /td build NECRO 14 3 1
+[01:08:40 INFO]: Player526 issued server command: /td build ZEUS 15 4 2
+[01:08:43 INFO]: Player526 issued server command: /td send CREEPER 12 5
+[01:08:44 INFO]: Player526 issued server command: /td send SKELETON 12 5
+[01:08:49 INFO]: Player526 issued server command: /tp @s 37 220 33 128 30
+[01:08:49 INFO]: System chat: [Player526: Teleported Player526 to 37.500000, 220.000000, 33.500000]
+[01:08:51 INFO]: Player526 issued server command: /td send WITCH 4 1
+[01:08:51 INFO]: Player526 issued server command: /td send PIGMAN 6 5
+[01:08:51 INFO]: Player526 issued server command: /td send BLAZE 6 3
+[01:08:58 INFO]: Player526 issued server command: /tp @s 38 208 14.5 90 14
+[01:08:58 INFO]: System chat: [Player526: Teleported Player526 to 38.500000, 208.000000, 14.500000]
+[01:09:13 INFO]: Player526 issued server command: /tp @s 47 222 33 -138 27
+[01:09:13 INFO]: System chat: [Player526: Teleported Player526 to 47.500000, 222.000000, 33.500000]
+[01:09:15 INFO]: Player526 issued server command: /td expect waveexp 1 999999
+[01:09:15 INFO]: Проверка прошла: waveexp = 42
+[01:09:18 INFO]: Player526 issued server command: /td expect winner 1
+[01:09:18 INFO]: Проверка прошла: winner = 1
+[01:09:32 INFO]: Player526 issued server command: /td expect match 0
+[01:09:32 INFO]: Проверка прошла: match = 0
+[01:09:33 INFO]: Player526 issued server command: /td level 3
+[01:09:33 INFO]: Player526 issued server command: /td duel 77
+[01:09:33 INFO]: Player526 issued server command: /td skip 900
+[01:09:38 INFO]: Player526 issued server command: /gamemode spectator
+[01:09:38 INFO]: System chat: [Player526: Set own game mode to Spectator Mode]
+[01:09:38 INFO]: Player526 issued server command: /tp @s -26 268 128 -130 27
+[01:09:38 INFO]: System chat: [Player526: Teleported Player526 to -25.500000, 268.000000, 128.500000]
+[01:09:41 INFO]: Player526 issued server command: /tp @s 130 236 150 180 9
+[01:09:41 INFO]: System chat: [Player526: Teleported Player526 to 130.500000, 236.000000, 150.500000]
+[01:09:44 INFO]: Player526 issued server command: /tp @s 228 238 122 126 22
+[01:09:44 INFO]: System chat: [Player526: Teleported Player526 to 228.500000, 238.000000, 122.500000]
+[01:09:46 INFO]: Player526 issued server command: /tp @s 24 210 14.5 90 6
+[01:09:46 INFO]: System chat: [Player526: Teleported Player526 to 24.500000, 210.000000, 14.500000]
+[01:09:48 INFO]: Player526 issued server command: /mspt
+[01:09:49 INFO]: Player526 issued server command: /td stop
+[01:09:50 INFO]: Player526 lost connection: Disconnected
+[01:09:50 INFO]: System chat: Player526 left the game
+[01:10:08 INFO]: UUID of player Player101 is 4bb7849b-3b46-3d6a-81b9-13bb408e8517
+[01:10:09 INFO]: System chat: Player101 joined the game
+[01:10:09 INFO]: Player101[/127.0.0.1:49114] logged in with entity id 1992 at ([minecraft:overworld]8.5, -63.0, 8.5)
+[01:10:20 INFO]: Player101 issued server command: /td expect map 1
+[01:10:20 INFO]: Проверка прошла: map = 1
+[01:10:26 INFO]: Player101 issued server command: /td expect level 3
+[01:10:26 INFO]: Проверка прошла: level = 3
+[01:10:30 INFO]: Player101 issued server command: /td expect match 1
+[01:10:30 INFO]: Проверка прошла: match = 1
+[01:10:30 INFO]: Player101 issued server command: /td expect foes 2
+[01:10:30 INFO]: Проверка прошла: foes = 2
+[01:10:31 INFO]: Player101 issued server command: /td money
+[01:10:31 INFO]: Player101 issued server command: /td build ARCHER 0 4 1
+[01:10:31 INFO]: Player101 issued server command: /td build MAGE 1 4
+[01:10:31 INFO]: Player101 issued server command: /td build ZEUS 2 4 1
+[01:10:31 INFO]: Player101 issued server command: /td build ARTILLERY 3 4 1
+[01:10:31 INFO]: Player101 issued server command: /td build TURRET 4 3 1
+[01:10:31 INFO]: Player101 issued server command: /td build ICE 5 3
+[01:10:31 INFO]: Player101 issued server command: /td build QUAKE 6 3
+[01:10:31 INFO]: Player101 issued server command: /td build LEECH 8 2
+[01:10:31 INFO]: Player101 issued server command: /td build POISON 9 3 2
+[01:10:31 INFO]: Player101 issued server command: /td build SORCERER 11 4 2
+[01:10:31 INFO]: Player101 issued server command: /td build NECRO 10 3 1
+[01:10:34 INFO]: Player101 issued server command: /td expect phase 1
+[01:10:34 INFO]: Проверка прошла: phase = 1
+[01:10:34 INFO]: Player101 issued server command: /td send SKELETON 10 5
+[01:10:35 INFO]: Player101 issued server command: /td send CREEPER 10 5
+[01:10:36 INFO]: Player101 issued server command: /td send WITCH 4 1
+[01:10:41 INFO]: Player101 issued server command: /tp @s 27 80 104 139 26
+[01:10:41 INFO]: System chat: [Player101: Teleported Player101 to 27.500000, 80.000000, 104.500000]
+[01:11:24 INFO]: Player101 issued server command: /mspt
+[01:11:25 INFO]: Player101 issued server command: /td expect foe 2 999
+[01:11:25 INFO]: Проверка прошла: foe = 90
+[01:11:25 INFO]: Player101 issued server command: /td expect life 0 99
+[01:11:25 INFO]: Проверка прошла: life = 0
+[01:11:25 INFO]: Player101 issued server command: /gamemode spectator
+[01:11:25 INFO]: System chat: [Player101: Set own game mode to Spectator Mode]
+[01:11:26 INFO]: Player101 issued server command: /tp @s 8 92 78 5 -24
+[01:11:26 INFO]: System chat: [Player101: Teleported Player101 to 8.500000, 92.000000, 78.500000]
+[01:11:29 INFO]: Player101 issued server command: /tp @s -30 130 -44 -45 30
+[01:11:29 INFO]: System chat: [Player101: Teleported Player101 to -29.500000, 130.000000, -43.500000]
+[01:11:32 INFO]: Player101 issued server command: /tp @s 130 100 182 180 18
+[01:11:32 INFO]: System chat: [Player101: Teleported Player101 to 130.500000, 100.000000, 182.500000]
+[01:11:36 INFO]: Player101 issued server command: /tp @s 32.5 72 46 0 -6
+[01:11:36 INFO]: System chat: [Player101: Teleported Player101 to 32.500000, 72.000000, 46.500000]
+[01:11:39 INFO]: Player101 issued server command: /tp @s 58 74 60 180 -4
+[01:11:39 INFO]: System chat: [Player101: Teleported Player101 to 58.500000, 74.000000, 60.500000]
+[01:11:42 INFO]: Player101 issued server command: /tp @s 14 71 122 180 0
+[01:11:42 INFO]: System chat: [Player101: Teleported Player101 to 14.500000, 71.000000, 122.500000]
+[01:11:46 INFO]: Player101 issued server command: /time set 13200
+[01:11:46 INFO]: System chat: [Player101: Set minecraft:overworld to 13200 tick(s)]
+[01:11:46 INFO]: Player101 issued server command: /tp @s 130 100 182 180 18
+[01:11:46 INFO]: System chat: [Player101: Teleported Player101 to 130.500000, 100.000000, 182.500000]
+[01:11:49 INFO]: Player101 issued server command: /gamemode adventure
+[01:11:49 INFO]: System chat: [Player101: Set own game mode to Adventure Mode]
+[01:11:49 INFO]: Player101 issued server command: /td stop
+[01:11:50 INFO]: Player101 issued server command: /td expect match 0
+[01:11:50 INFO]: Проверка прошла: match = 0
+[01:11:55 INFO]: Player101 issued server command: /td expect map 2
+[01:11:55 INFO]: Проверка прошла: map = 2
+[01:12:02 INFO]: Player101 issued server command: /td expect level 3
+[01:12:02 INFO]: Проверка прошла: level = 3
+[01:12:06 INFO]: Player101 issued server command: /td expect match 1
+[01:12:06 INFO]: Проверка прошла: match = 1
+[01:12:06 INFO]: Player101 issued server command: /td expect foes 1
+[01:12:06 INFO]: Проверка прошла: foes = 1
+[01:12:07 INFO]: Player101 issued server command: /td money
+[01:12:07 INFO]: Player101 issued server command: /td build ARCHER 0 4 1
+[01:12:07 INFO]: Player101 issued server command: /td build MAGE 1 4
+[01:12:07 INFO]: Player101 issued server command: /td build ZEUS 2 4 1
+[01:12:07 INFO]: Player101 issued server command: /td build ARTILLERY 3 4 1
+[01:12:07 INFO]: Player101 issued server command: /td build TURRET 4 3 1
+[01:12:07 INFO]: Player101 issued server command: /td build ICE 5 3
+[01:12:07 INFO]: Player101 issued server command: /td build QUAKE 6 3
+[01:12:07 INFO]: Player101 issued server command: /td build LEECH 8 2
+[01:12:07 INFO]: Player101 issued server command: /td build POISON 9 3 2
+[01:12:07 INFO]: Player101 issued server command: /td build SORCERER 11 4 2
+[01:12:07 INFO]: Player101 issued server command: /td build NECRO 10 3 1
+[01:12:10 INFO]: Player101 issued server command: /td expect phase 1
+[01:12:10 INFO]: Проверка прошла: phase = 1
+[01:12:10 INFO]: Player101 issued server command: /td send SKELETON 10 5
+[01:12:11 INFO]: Player101 issued server command: /td send CREEPER 10 5
+[01:12:12 INFO]: Player101 issued server command: /td send WITCH 4 1
+[01:12:17 INFO]: Player101 issued server command: /tp @s 25 100 104 141 28
+[01:12:17 INFO]: System chat: [Player101: Teleported Player101 to 25.500000, 100.000000, 104.500000]
+[01:13:00 INFO]: Player101 issued server command: /mspt
+[01:13:01 INFO]: Player101 issued server command: /td expect foe 2 999
+[01:13:01 INFO]: Проверка прошла: foe = 41
+[01:13:01 INFO]: Player101 issued server command: /td expect life 1 120
+[01:13:01 INFO]: Проверка прошла: life = 11
+[01:13:01 INFO]: Player101 issued server command: /gamemode spectator
+[01:13:01 INFO]: System chat: [Player101: Set own game mode to Spectator Mode]
+[01:13:02 INFO]: Player101 issued server command: /tp @s 44.5 89 70 180 -6
+[01:13:02 INFO]: System chat: [Player101: Teleported Player101 to 44.500000, 89.000000, 70.500000]
+[01:13:05 INFO]: Player101 issued server command: /tp @s 60 130 110 150 25
+[01:13:05 INFO]: System chat: [Player101: Teleported Player101 to 60.500000, 130.000000, 110.500000]
+[01:13:09 INFO]: Player101 issued server command: /tp @s 8.5 90 92 0 -4
+[01:13:09 INFO]: System chat: [Player101: Teleported Player101 to 8.500000, 90.000000, 92.500000]
+[01:13:12 INFO]: Player101 issued server command: /tp @s 130 112 128 180 6
+[01:13:12 INFO]: System chat: [Player101: Teleported Player101 to 130.500000, 112.000000, 128.500000]
+[01:13:15 INFO]: Player101 issued server command: /tp @s 100 90 66 -110 0
+[01:13:15 INFO]: System chat: [Player101: Teleported Player101 to 100.500000, 90.000000, 66.500000]
+[01:13:19 INFO]: Player101 issued server command: /tp @s 38 56 60 200 -10
+[01:13:19 INFO]: System chat: [Player101: Teleported Player101 to 38.500000, 56.000000, 60.500000]
+[01:13:22 INFO]: Player101 issued server command: /time set 12500
+[01:13:22 INFO]: System chat: [Player101: Set minecraft:overworld to 12500 tick(s)]
+[01:13:22 INFO]: Player101 issued server command: /tp @s 78 104 100 150 14
+[01:13:22 INFO]: System chat: [Player101: Teleported Player101 to 78.500000, 104.000000, 100.500000]
+[01:13:28 INFO]: Player101 issued server command: /gamemode adventure
+[01:13:28 INFO]: System chat: [Player101: Set own game mode to Adventure Mode]
+[01:13:28 INFO]: Player101 issued server command: /td stop
+[01:13:30 INFO]: Player101 issued server command: /td expect match 0
+[01:13:30 INFO]: Проверка прошла: match = 0
+[01:13:35 INFO]: Player101 issued server command: /td expect map 3
+[01:13:35 INFO]: Проверка прошла: map = 3
+[01:13:40 INFO]: Player101 issued server command: /td expect level 3
+[01:13:40 INFO]: Проверка прошла: level = 3
+[01:13:44 INFO]: Player101 issued server command: /td expect match 1
+[01:13:44 INFO]: Проверка прошла: match = 1
+[01:13:45 INFO]: Player101 issued server command: /td money
+[01:13:45 INFO]: Player101 issued server command: /td build ARCHER 0 4 1
+[01:13:45 INFO]: Player101 issued server command: /td build MAGE 1 4
+[01:13:45 INFO]: Player101 issued server command: /td build ZEUS 2 4 1
+[01:13:45 INFO]: Player101 issued server command: /td build ARTILLERY 3 4 1
+[01:13:45 INFO]: Player101 issued server command: /td build TURRET 4 3 1
+[01:13:45 INFO]: Player101 issued server command: /td build ICE 5 3
+[01:13:45 INFO]: Player101 issued server command: /td build QUAKE 6 3
+[01:13:45 INFO]: Player101 issued server command: /td build LEECH 8 2
+[01:13:45 INFO]: Player101 issued server command: /td build POISON 9 3 2
+[01:13:45 INFO]: Player101 issued server command: /td build SORCERER 11 4 2
+[01:13:45 INFO]: Player101 issued server command: /td build NECRO 10 3 1
+[01:13:48 INFO]: Player101 issued server command: /td expect phase 1
+[01:13:48 INFO]: Проверка прошла: phase = 1
+[01:13:48 INFO]: Player101 issued server command: /td send SKELETON 10 5
+[01:13:49 INFO]: Player101 issued server command: /td send CREEPER 10 5
+[01:13:50 INFO]: Player101 issued server command: /td send WITCH 4 1
+[01:13:56 INFO]: Player101 issued server command: /tp @s 28 76 100 137 26
+[01:13:56 INFO]: System chat: [Player101: Teleported Player101 to 28.500000, 76.000000, 100.500000]
+[01:14:38 INFO]: Player101 issued server command: /mspt
+[01:14:39 INFO]: Player101 issued server command: /td expect foe 2 999
+[01:14:39 INFO]: Проверка прошла: foe = 41
+[01:14:39 INFO]: Player101 issued server command: /td expect life 1 120
+[01:14:39 INFO]: Проверка прошла: life = 42
+[01:14:39 INFO]: Player101 issued server command: /gamemode spectator
+[01:14:39 INFO]: System chat: [Player101: Set own game mode to Spectator Mode]
+[01:14:40 INFO]: Player101 issued server command: /tp @s 10.5 66 82 0 -5
+[01:14:40 INFO]: System chat: [Player101: Teleported Player101 to 10.500000, 66.000000, 82.500000]
+[01:14:43 INFO]: Player101 issued server command: /tp @s 30 78 58 200 10
+[01:14:43 INFO]: System chat: [Player101: Teleported Player101 to 30.500000, 78.000000, 58.500000]
+[01:14:47 INFO]: Player101 issued server command: /tp @s 78 80 40 180 -8
+[01:14:47 INFO]: System chat: [Player101: Teleported Player101 to 78.500000, 80.000000, 40.500000]
+[01:14:50 INFO]: Player101 issued server command: /tp @s 40 80 96 -150 14
+[01:14:50 INFO]: System chat: [Player101: Teleported Player101 to 40.500000, 80.000000, 96.500000]
+[01:14:54 INFO]: Player101 issued server command: /tp @s 72 73 92.5 -90 -6
+[01:14:54 INFO]: System chat: [Player101: Teleported Player101 to 72.500000, 73.000000, 92.500000]
+[01:14:57 INFO]: Player101 issued server command: /tp @s -8 76 30 80 4
+[01:14:57 INFO]: System chat: [Player101: Teleported Player101 to -7.500000, 76.000000, 30.500000]
+[01:15:00 INFO]: Player101 issued server command: /tp @s 20 74 -6 180 2
+[01:15:00 INFO]: System chat: [Player101: Teleported Player101 to 20.500000, 74.000000, -5.500000]
+[01:15:10 INFO]: Player101 issued server command: /tp @s 36 70 100 -20 -4
+[01:15:10 INFO]: System chat: [Player101: Teleported Player101 to 36.500000, 70.000000, 100.500000]
+[01:15:19 INFO]: Player101 issued server command: /time set 13000
+[01:15:19 INFO]: System chat: [Player101: Set minecraft:overworld to 13000 tick(s)]
+[01:15:19 INFO]: Player101 issued server command: /tp @s 40 80 96 -150 14
+[01:15:19 INFO]: System chat: [Player101: Teleported Player101 to 40.500000, 80.000000, 96.500000]
+[01:15:22 INFO]: Player101 issued server command: /gamemode adventure
+[01:15:22 INFO]: System chat: [Player101: Set own game mode to Adventure Mode]
+[01:15:22 INFO]: Player101 issued server command: /td stop
+[01:15:24 INFO]: Player101 issued server command: /td expect match 0
+[01:15:24 INFO]: Проверка прошла: match = 0
+[01:15:29 INFO]: Player101 issued server command: /td expect map 4
+[01:15:29 INFO]: Проверка прошла: map = 4
+[01:15:50 INFO]: Player101 issued server command: /td expect level 3
+[01:15:50 INFO]: Проверка прошла: level = 3
+[01:15:54 INFO]: Player101 issued server command: /td expect match 1
+[01:15:54 INFO]: Проверка прошла: match = 1
+[01:15:55 INFO]: Player101 issued server command: /td money
+[01:15:55 INFO]: Player101 issued server command: /td build ARCHER 0 4 1
+[01:15:55 INFO]: Player101 issued server command: /td build MAGE 1 4
+[01:15:55 INFO]: Player101 issued server command: /td build ZEUS 3 4 1
+[01:15:55 INFO]: Player101 issued server command: /td build ARTILLERY 4 4 1
+[01:15:55 INFO]: Player101 issued server command: /td build TURRET 2 3 1
+[01:15:55 INFO]: Player101 issued server command: /td build ICE 5 3
+[01:15:55 INFO]: Player101 issued server command: /td build QUAKE 6 3
+[01:15:55 INFO]: Player101 issued server command: /td build LEECH 7 2
+[01:15:55 INFO]: Player101 issued server command: /td build POISON 9 3 2
+[01:15:55 INFO]: Player101 issued server command: /td build SORCERER 10 4 2
+[01:15:55 INFO]: Player101 issued server command: /td build NECRO 11 3 1
+[01:15:58 INFO]: Player101 issued server command: /td expect phase 1
+[01:15:58 INFO]: Проверка прошла: phase = 1
+[01:15:59 INFO]: Player101 issued server command: /td send SKELETON 10 1
+[01:16:00 INFO]: Player101 issued server command: /td send ZOMBIE 12 1
+[01:16:01 INFO]: Player101 issued server command: /td send WITCH 4 1
+[01:16:05 INFO]: Player101 issued server command: /tp @s 50 84 133 125 27
+[01:16:05 INFO]: System chat: [Player101: Teleported Player101 to 50.500000, 84.000000, 133.500000]
+[01:16:08 INFO]: Player101 issued server command: /tp @s 37 71.5 122.5 97 4
+[01:16:08 INFO]: System chat: [Player101: Teleported Player101 to 37.500000, 71.500000, 122.500000]
+[01:16:40 INFO]: Player101 issued server command: /mspt
+[01:16:41 INFO]: Player101 issued server command: /td expect foe 2 999
+[01:16:41 INFO]: Проверка прошла: foe = 43
+[01:16:41 INFO]: Player101 issued server command: /td expect life 1 999
+[01:16:41 INFO]: Проверка прошла: life = 103
+[01:16:41 INFO]: Player101 issued server command: /gamemode spectator
+[01:16:41 INFO]: System chat: [Player101: Set own game mode to Spectator Mode]
+[01:16:42 INFO]: Player101 issued server command: /tp @s 36 80 123 180 8
+[01:16:42 INFO]: System chat: [Player101: Teleported Player101 to 36.500000, 80.000000, 123.500000]
+[01:16:45 INFO]: Player101 issued server command: /tp @s 72 78 112 -135 12
+[01:16:45 INFO]: System chat: [Player101: Teleported Player101 to 72.500000, 78.000000, 112.500000]
+[01:16:49 INFO]: Player101 issued server command: /tp @s 50 90 64 -105 18
+[01:16:49 INFO]: System chat: [Player101: Teleported Player101 to 50.500000, 90.000000, 64.500000]
+[01:16:52 INFO]: Player101 issued server command: /tp @s 130 86 92 180 -6
+[01:16:52 INFO]: System chat: [Player101: Teleported Player101 to 130.500000, 86.000000, 92.500000]
+[01:16:56 INFO]: Player101 issued server command: /tp @s 34.5 93 63 180 2
+[01:16:56 INFO]: System chat: [Player101: Teleported Player101 to 34.500000, 93.000000, 63.500000]
+[01:17:00 INFO]: Player101 issued server command: /tp @s 60 78 142 20 -22
+[01:17:00 INFO]: System chat: [Player101: Teleported Player101 to 60.500000, 78.000000, 142.500000]
+[01:17:03 INFO]: Player101 issued server command: /tp @s 24 104 33 150 8
+[01:17:03 INFO]: System chat: [Player101: Teleported Player101 to 24.500000, 104.000000, 33.500000]
+[01:17:07 INFO]: Player101 issued server command: /tp @s 130 150 205 180 24
+[01:17:07 INFO]: System chat: [Player101: Teleported Player101 to 130.500000, 150.000000, 205.500000]
+[01:17:10 INFO]: Player101 issued server command: /tp @s 30 78 120 90 -6
+[01:17:10 INFO]: System chat: [Player101: Teleported Player101 to 30.500000, 78.000000, 120.500000]
+[01:17:14 INFO]: Player101 issued server command: /time set 18000
+[01:17:14 INFO]: System chat: [Player101: Set minecraft:overworld to 18000 tick(s)]
+[01:17:14 INFO]: Player101 issued server command: /tp @s 130 71 169 180 -18
+[01:17:14 INFO]: System chat: [Player101: Teleported Player101 to 130.500000, 71.000000, 169.500000]
+[01:17:18 INFO]: Player101 issued server command: /gamemode adventure
+[01:17:18 INFO]: System chat: [Player101: Set own game mode to Adventure Mode]
+[01:17:18 INFO]: Player101 issued server command: /td stop
+[01:17:20 INFO]: Player101 issued server command: /td expect match 0
+[01:17:20 INFO]: Проверка прошла: match = 0
+[01:17:20 INFO]: Player101 lost connection: Disconnected
+[01:17:20 INFO]: System chat: Player101 left the game
+[01:17:37 INFO]: UUID of player Player260 is 6b53dfcf-6b4c-38dc-935a-30b749f0d474
+[01:17:37 INFO]: System chat: Player260 joined the game
+[01:17:37 INFO]: Player260[/127.0.0.1:41510] logged in with entity id 5656 at ([minecraft:overworld]8.5, -63.0, 8.5)
+[01:18:22 INFO]: UUID of player Player378 is 0a5e4ff0-6099-36b5-b64d-a84ffa9f1f72
+[01:18:22 INFO]: System chat: Player378 joined the game
+[01:18:22 INFO]: Player378[/127.0.0.1:55948] logged in with entity id 6151 at ([minecraft:overworld]8.5, -63.0, 8.5)
+[01:18:25 INFO]: Player378 issued server command: /td expect team 1
+[01:18:25 INFO]: Проверка прошла: team = 1
+[01:18:26 INFO]: Player260 issued server command: /td expect team 0
+[01:18:26 INFO]: Проверка прошла: team = 0
+[01:18:31 INFO]: Player260 issued server command: /td expect people 2
+[01:18:31 INFO]: Проверка прошла: people = 2
+[01:18:34 INFO]: Player260 issued server command: /td expect phase 1
+[01:18:34 INFO]: Проверка прошла: phase = 1
+[01:18:37 INFO]: Player260 issued server command: /td expect sent 2
+[01:18:37 INFO]: Проверка прошла: sent = 2
+[01:18:41 INFO]: Player378 issued server command: /td expect sent 3
+[01:18:41 INFO]: Проверка прошла: sent = 3
+[01:18:41 INFO]: Player378 issued server command: /tp @s 238 212 24 -140 38
+[01:18:41 INFO]: System chat: [Player378: Teleported Player378 to 238.500000, 212.000000, 24.500000]
+[01:18:43 INFO]: Player378 issued server command: /td expect lane 1 9
+[01:18:43 INFO]: Проверка прошла: lane = 2
+[01:18:43 INFO]: Player378 lost connection: Disconnected
+[01:18:43 INFO]: System chat: Player378 left the game
+[01:18:47 INFO]: UUID of player Player378 is 0a5e4ff0-6099-36b5-b64d-a84ffa9f1f72
+[01:18:48 INFO]: System chat: Player378 joined the game
+[01:18:48 INFO]: Player378[/127.0.0.1:55306] logged in with entity id 6233 at ([td:newyear]238.5, 212.0, 24.5)
+[01:18:49 INFO]: Player260 issued server command: /tp @s 22 212 24 140 38
+[01:18:49 INFO]: System chat: [Player260: Teleported Player260 to 22.500000, 212.000000, 24.500000]
+[01:18:51 INFO]: Player378 issued server command: /td expect people 2
+[01:18:51 INFO]: Проверка прошла: people = 2
+[01:18:51 INFO]: Player378 issued server command: /td expect sent 3
+[01:18:51 INFO]: Проверка прошла: sent = 3
+[01:18:51 INFO]: Player260 issued server command: /td expect lane 1 9
+[01:18:51 INFO]: Проверка прошла: lane = 3
+[01:19:16 INFO]: Player260 issued server command: /td expect people 2
+[01:19:16 INFO]: Проверка прошла: people = 2
+[01:19:16 INFO]: Player260 lost connection: Disconnected
+[01:19:16 INFO]: System chat: Player260 left the game
+[01:19:36 INFO]: Player378 lost connection: Disconnected
+[01:19:36 INFO]: System chat: Player378 left the game
+[01:19:37 INFO]: System chat: Stopping the server
+[01:19:37 INFO]: Stopping server
+[01:19:37 INFO]: [TowerDefence] Disabling TowerDefence v0.1.0
+[01:19:37 INFO]: Saving players
+[01:19:37 INFO]: Saving worlds
+[01:19:37 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[01:19:37 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:overworld'
+[01:19:37 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:overworld'
+[01:19:37 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:overworld'
+[01:19:37 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:overworld' in 0.00s
+[01:19:37 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:overworld'
+[01:19:37 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:overworld'
+[01:19:37 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[01:19:37 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:the_nether'
+[01:19:37 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:the_nether'
+[01:19:37 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:the_nether'
+[01:19:37 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:the_nether' in 0.00s
+[01:19:37 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:the_nether'
+[01:19:37 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:the_nether'
+[01:19:37 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[01:19:37 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:the_end'
+[01:19:37 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:the_end'
+[01:19:37 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:the_end'
+[01:19:37 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:the_end' in 0.00s
+[01:19:37 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:the_end'
+[01:19:37 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:the_end'
+[01:19:37 INFO]: Saving chunks for level 'ServerLevel[world]'/td:islands
+[01:19:37 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'td:islands'
+[01:19:37 INFO]: [ChunkHolderManager] Halted chunk system for world 'td:islands'
+[01:19:37 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'td:islands'
+[01:19:38 INFO]: [ChunkHolderManager] Saved 5050 block chunks, 2388 entity chunks, 34 poi chunks in world 'td:islands' in 0.63s
+[01:19:38 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'td:islands'
+[01:19:38 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'td:islands'
+[01:19:38 INFO]: Saving chunks for level 'ServerLevel[world]'/td:medieval
+[01:19:38 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'td:medieval'
+[01:19:38 INFO]: [ChunkHolderManager] Halted chunk system for world 'td:medieval'
+[01:19:38 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'td:medieval'
+[01:19:38 INFO]: [ChunkHolderManager] Saved 4887 block chunks, 2247 entity chunks, 84 poi chunks in world 'td:medieval' in 0.67s
+[01:19:38 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'td:medieval'
+[01:19:38 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'td:medieval'
+[01:19:38 INFO]: Saving chunks for level 'ServerLevel[world]'/td:cyber
+[01:19:38 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'td:cyber'
+[01:19:38 INFO]: [ChunkHolderManager] Halted chunk system for world 'td:cyber'
+[01:19:38 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'td:cyber'
+[01:19:40 INFO]: [ChunkHolderManager] Saved 4260 block chunks, 1862 entity chunks, 7 poi chunks in world 'td:cyber' in 1.16s
+[01:19:40 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'td:cyber'
+[01:19:40 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'td:cyber'
+[01:19:40 INFO]: Saving chunks for level 'ServerLevel[world]'/td:ocean
+[01:19:40 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'td:ocean'
+[01:19:40 INFO]: [ChunkHolderManager] Halted chunk system for world 'td:ocean'
+[01:19:40 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'td:ocean'
+[01:19:41 INFO]: [ChunkHolderManager] Saved 4497 block chunks, 2011 entity chunks, 19 poi chunks in world 'td:ocean' in 1.02s
+[01:19:41 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'td:ocean'
+[01:19:41 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'td:ocean'
+[01:19:41 INFO]: Saving chunks for level 'ServerLevel[world]'/td:newyear
+[01:19:41 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'td:newyear'
+[01:19:41 INFO]: [ChunkHolderManager] Halted chunk system for world 'td:newyear'
+[01:19:41 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'td:newyear'
+[01:19:42 INFO]: [ChunkHolderManager] Saved 4935 block chunks, 2295 entity chunks, 75 poi chunks in world 'td:newyear' in 1.04s
+[01:19:42 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'td:newyear'
+[01:19:42 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'td:newyear'
+[01:19:42 INFO]: Waiting for all RegionFile I/O tasks to complete...
+[01:19:42 INFO]: All RegionFile I/O tasks to complete
+[01:19:42 INFO]: [MoonriseCommon] Awaiting termination of worker pool for up to 60s...
+[01:19:42 INFO]: [MoonriseCommon] Awaiting termination of I/O pool for up to 60s...
