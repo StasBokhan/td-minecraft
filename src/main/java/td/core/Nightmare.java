@@ -37,6 +37,8 @@ final class Nightmare {
     /** Растим того, на кого опыта хватит за столько секунд, а силу мерим волной на доход за столько. */
     private static final double[] FAR = {250, 600, 1e6};
     private static final double SUM = 100;
+    /** Больше стольких монет за единицу лишнего опыта фарм не платит: 40% цены волны достаются врагу и уходят в его башни. */
+    private static final double THRIFT = 4;
     /** Монеты сверх всех нужд, с которых покупается меч. */
     private static final double ARM = 8000;
 
@@ -541,10 +543,16 @@ final class Nightmare {
         return l;
     }
 
-    /** До какого уровня стоит дорастить моба ради удара: до сильного или никак. */
+    /** До какого уровня стоит дорастить моба ради удара: до сильного или никак. Второго ждём до четвёртой шахты: доход важнее. */
     private int aim(Mob k) {
         int l = top(k);
-        return l < strong(k) ? p.level(k) : l;
+        return l < strong(k) || p.mine < 4 && armed() ? p.level(k) : l;
+    }
+
+    /** Дорос ли хоть один моб до сильного уровня. */
+    private boolean armed() {
+        for (Mob k : KINDS) if (p.level(k) >= strong(k)) return true;
+        return false;
     }
 
     private double study(int[] lv) {
@@ -777,7 +785,7 @@ final class Nightmare {
         return new double[] {d.play(team, q.volleys, q.volleys.get(0).owner(), 1, 15, 330, enough).damage(), spent};
     }
 
-    /** Фарм: каждые 15 секунд самая выгодная по опыту волна, богаче доход, дороже мобы. */
+    /** Фарм: каждые 15 секунд самая выгодная по опыту волна. Мобов дороже добавляет, только если опыт с них недорог. */
     private void farm() {
         if (goal >= PLAN.length) return; // учиться больше нечему: монеты копятся на удар
         double bud = p.coins - save;
@@ -795,7 +803,7 @@ final class Nightmare {
         for (Mob u : rich) for (int i = 0; i < n; i++) {
             if (q.get(i) != base) continue;
             double d = Bot.price(p, u) - bc;
-            if (d > bud * 0.8) break;
+            if (d > bud * 0.8 || d > (u.xp[p.level(u) - 1] - bx) * THRIFT) break;
             q.set(i, u);
             bud -= d;
         }
